@@ -9,7 +9,7 @@ Composite actions in `.github/actions`, used by this repository's workflows and 
 | `conventional-commits` | Fails when a commit between two SHAs, or the pull request title when given, is not a Conventional Commit. Needs `fetch-depth: 0`. | `base-sha`, `head-sha`, `title` |
 | `detect-changed-packages` | Lists the packages whose `src` folder, a dependency of them in `Directory.Packages.props`, or `Versions.props` line changed, as a JSON array for a matrix. Needs `fetch-depth: 0`. | `base-sha`, `head-sha` |
 | `check-version-sync` | Reads a package's version and fails unless its `src` or its dependencies (`Directory.Packages.props`) changed exactly when its version did, and the changelog has the entry for that version. | `package-name`, `base-sha`, `head-sha`, `skip-check` |
-| `start-services` | Starts the `postgres` container (dev-sbx port and password) and waits until healthy. | `services` (empty starts nothing) |
+| `start-services` | Starts the `postgres` container (devsbx port and password) and waits until healthy. | `services` (empty starts nothing) |
 | `build-test` | Installs the SDK, builds, runs a test project, optionally with Cobertura coverage. | `project`, `test-project`, `configuration`, `coverage-file`, `global-json-file` |
 | `coverage-summary` | Writes a Cobertura report as a table in the job summary. | `name`, `file-name`, `class-filters` |
 | `pack-package` | Packs a project into `./nupkg`. | `project`, `configuration` |
@@ -31,7 +31,7 @@ From another repository:
 Pin a tag or commit instead of `main` to avoid changes under you. The repository must be public, or allow Actions access from the organization's repositories.
 
 - `package-pipeline.yaml` cannot be called from another repository: a reusable workflow resolves `./.github/actions/...` against the caller's repository. Compose the actions in your own workflow.
-- Keycloak is not in `start-services`; its realm needs the dev-sbx files.
+- Keycloak is not in `start-services`; its realm needs the devsbx files.
 
 ## Scripts
 

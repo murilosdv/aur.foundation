@@ -31,7 +31,7 @@ They use a real server because a fake only proves the fake works (SQL translatio
 |---|---|---|
 | PostgreSQL | `127.0.0.1:5432` | `postgres` / `postgres` |
 
-The machine's dev-sbx (`.dev-sbx`) provides it: `make sbx-up` starts it (`make sbx-down` removes its containers). Each test class creates its own database and drops it afterwards. `TEST_POSTGRES_HOST` changes the host.
+The machine's devsbx (`aur.devsbx`) provides it: `make sbx-up` starts it (`make sbx-down` removes its containers). Each test class creates its own database and drops it afterwards. `TEST_POSTGRES_HOST` changes the host.
 Without a server the tests fail with a message that says so; they never skip, since a silent skip hides regressions.
 
 Use `127.0.0.1`, not `localhost`: `localhost` resolves to `::1` first, and Docker in WSL does not forward IPv6.
@@ -47,8 +47,8 @@ dotnet test --solution Foundation.slnx --filter-not-trait "Category=Integration"
 make test                                                                         # everything in a Linux container, with coverage
 ```
 
-`make` also has `test-local` (runs `dotnet format` first, then the tests), `report` (opens the coverage report), `clean`, `sbx-up` / `sbx-down` for the dev-sbx and `sonar` (starts the dev-sbx with SonarQube, begin, build, tests with coverage, end, and leaves SonarQube running so the result can be read (`make sonar-down` in the dev-sbx removes it); the token is `SONAR_TOKEN` in `.env`). Results go to `artifacts/test-results`, the coverage report to `artifacts/coverage-report/index.html`.
-The container run matches CI (Linux, Release) and reaches the server on the `dev-sbx` network as `sbx-postgres`.
+`make` also has `test-local` (runs `dotnet format` first, then the tests), `report` (opens the coverage report), `clean`, `sbx-up` / `sbx-down` for the devsbx and `sonar` (starts the devsbx with SonarQube, begin, build, tests with coverage, end, and leaves SonarQube running so the result can be read (`make sonar-down` in the devsbx removes it); the token is `SONAR_TOKEN` in `.env`). Results go to `artifacts/test-results`, the coverage report to `artifacts/coverage-report/index.html`.
+The container run matches CI (Linux, Release) and reaches the server on the `devsbx` network as `sbx-postgres`.
 
 ## Coverage
 

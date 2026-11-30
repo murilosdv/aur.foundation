@@ -9,9 +9,9 @@ services:
     volumes:
       - ./artifacts:/src/artifacts
     networks:
-      - dev-sbx
+      - devsbx
 
 networks:
-  dev-sbx:
+  devsbx:
     external: true
-    name: dev-sbx
+    name: devsbx
