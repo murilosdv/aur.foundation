@@ -1,4 +1,4 @@
-# The servers the tests run against in CI: same ports and passwords as the dev-sbx of the machine, so the tests need nothing different.
+# The servers the tests run against in CI: same ports and passwords as the devsbx of the machine, so the tests need nothing different.
 # Add a service here and every workflow that starts services by name can use it.
 services:
   postgres:
