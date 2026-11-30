@@ -11,7 +11,8 @@ COVERAGE_DIR := $(ARTIFACTS)/coverage-report
 COVERAGE_REPORT := $(COVERAGE_DIR)/index.html
 
 # Coverage report (ReportGenerator, a local tool: .config/dotnet-tools.json); generated code and the test projects are left out
-COBERTURA_COVERAGE := --coverage --coverage-output-format cobertura
+# No merged coverage file (--no-artifact-post-processing): the merge would leave an empty TestResults folder in the root
+COBERTURA_COVERAGE := --coverage --coverage-output-format cobertura --no-artifact-post-processing
 REPORT_ASSEMBLY_FILTERS := -Aurore.Foundation.Tests.*
 REPORT_CLASS_FILTERS := -Microsoft.AspNetCore.OpenApi.Generated;-System.Runtime.CompilerServices;-System.Text.RegularExpressions.Generated;-Microsoft.Extensions.Logging.Generated
 REPORTGENERATOR := dotnet tool run reportgenerator "-reports:$(TEST_RESULTS)/*.cobertura.xml" "-targetdir:$(COVERAGE_DIR)" "-reporttypes:Html;TextSummary" "-assemblyfilters:$(REPORT_ASSEMBLY_FILTERS)" "-classfilters:$(REPORT_CLASS_FILTERS)"
@@ -26,7 +27,7 @@ SONAR_PROJECT_NAME ?= aur.foundation
 SONAR_COVERAGE := $(TEST_RESULTS)/*.xml
 SONAR_BEGIN := dotnet sonarscanner begin /k:"$(SONAR_PROJECT_NAME)" /d:sonar.host.url="$(SONAR_HOST)" /d:sonar.token="$(SONAR_TOKEN)" /d:sonar.cs.vscoveragexml.reportsPaths="$(SONAR_COVERAGE)"
 SONAR_END := dotnet sonarscanner end /d:sonar.token="$(SONAR_TOKEN)"
-XML_COVERAGE := --coverage --coverage-output-format xml
+XML_COVERAGE := --coverage --coverage-output-format xml --no-artifact-post-processing
 
 .PHONY: tools tools-update sbx-up sbx-down sonar test report clean
 
