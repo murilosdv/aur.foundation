@@ -8,10 +8,7 @@
     <File Path="Directory.Packages.props" />
     <File Path="Versions.props" />
     <File Path="global.json" />
-    <File Path="Dockerfile" />
     <File Path="Makefile" />
-    <File Path="docker-compose.yaml" />
-    <File Path=".dockerignore" />
   </Folder>
   <Folder Name="/T. Tests/">
     <Project Path="tests/Tests.AspNetCore/Tests.AspNetCore.csproj" />

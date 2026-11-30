@@ -8,9 +8,9 @@ if [ -z "$FILE" ]; then
   exit 0
 fi
 
-dotnet tool install -g dotnet-reportgenerator-globaltool --version 5.* > /dev/null
-export PATH="$PATH:$HOME/.dotnet/tools"
-reportgenerator "-reports:$FILE" "-targetdir:artifacts/coverage-report" -reporttypes:MarkdownSummaryGithub "-classfilters:$CLASS_FILTERS"
+# The version is the one of the tool manifest (.config/dotnet-tools.json), the same as make test.
+dotnet tool restore > /dev/null
+dotnet tool run reportgenerator "-reports:$FILE" "-targetdir:artifacts/coverage-report" -reporttypes:MarkdownSummaryGithub "-classfilters:$CLASS_FILTERS"
 
 {
   echo "### $NAME coverage (informational)"

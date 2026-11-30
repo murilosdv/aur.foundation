@@ -7,7 +7,14 @@ export MSYS2_ARG_CONV_EXCL := *
 SOLUTION := Foundation.slnx
 ARTIFACTS := artifacts
 TEST_RESULTS := $(ARTIFACTS)/test-results
-COVERAGE_REPORT := $(ARTIFACTS)/coverage-report/index.html
+COVERAGE_DIR := $(ARTIFACTS)/coverage-report
+COVERAGE_REPORT := $(COVERAGE_DIR)/index.html
+
+# Coverage report (ReportGenerator, a local tool: .config/dotnet-tools.json); generated code and the test projects are left out
+COBERTURA_COVERAGE := --coverage --coverage-output-format cobertura
+REPORT_ASSEMBLY_FILTERS := -Aurore.Foundation.Tests.*
+REPORT_CLASS_FILTERS := -Microsoft.AspNetCore.OpenApi.Generated;-System.Runtime.CompilerServices;-System.Text.RegularExpressions.Generated;-Microsoft.Extensions.Logging.Generated
+REPORTGENERATOR := dotnet tool run reportgenerator "-reports:$(TEST_RESULTS)/*.cobertura.xml" "-targetdir:$(COVERAGE_DIR)" "-reporttypes:Html;TextSummary" "-assemblyfilters:$(REPORT_ASSEMBLY_FILTERS)" "-classfilters:$(REPORT_CLASS_FILTERS)"
 
 # devsbx
 SBX_DIR ?= ../aur.devsbx
@@ -21,7 +28,15 @@ SONAR_BEGIN := dotnet sonarscanner begin /k:"$(SONAR_PROJECT_NAME)" /d:sonar.hos
 SONAR_END := dotnet sonarscanner end /d:sonar.token="$(SONAR_TOKEN)"
 XML_COVERAGE := --coverage --coverage-output-format xml
 
-.PHONY: sbx-up sbx-down sonar test test-local report clean
+.PHONY: tools tools-update sbx-up sbx-down sonar test report clean
+
+## Tools: the .NET tools of .config/dotnet-tools.json; tools-update moves them all to their latest version (commit the manifest) ##
+
+tools:
+	dotnet tool restore
+
+tools-update:
+	dotnet tool update --all --local
 
 ## devsbx ##
 
@@ -33,7 +48,7 @@ sbx-down:
 
 ## SonarQube: starts the devsbx with SonarQube and leaves it running; make sonar-down (devsbx) removes it ##
 
-sonar:
+sonar: tools
 	$(SBX) docker-up PROFILE=sonar
 	rm -rf $(TEST_RESULTS)
 	@$(SONAR_BEGIN)
@@ -41,14 +56,14 @@ sonar:
 	dotnet test --solution $(SOLUTION) $(XML_COVERAGE)
 	@$(SONAR_END)
 
-## Tests ##
+## Tests: starts the devsbx first (nothing happens when it is already up), formats, runs everything with coverage, then the report ##
 
-test:
-	docker compose run --build --rm tests
-
-test-local:
+test: tools sbx-up
 	dotnet format $(SOLUTION)
-	dotnet test --solution $(SOLUTION)
+	rm -rf $(TEST_RESULTS) $(COVERAGE_DIR)
+	dotnet test --solution $(SOLUTION) $(COBERTURA_COVERAGE)
+	$(REPORTGENERATOR)
+	cat $(COVERAGE_DIR)/Summary.txt
 
 report:
 	cmd.exe /c start $(subst /,\,$(COVERAGE_REPORT))
