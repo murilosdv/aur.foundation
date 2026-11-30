@@ -24,7 +24,7 @@ The rule is **cohesion**: what exists only for one thing lives in that thing's f
 The same order everywhere, top-down, so any file of these kinds reads like the others.
 
 - **Project file (`.csproj`):** one `PropertyGroup` (`Version` when the project has one, `AssemblyName`, `RootNamespace`, then the rest), then one `ItemGroup` each for `FrameworkReference`, `InternalsVisibleTo`, `PackageReference`, `ProjectReference`, files (`Content`) and `Using`. Items inside a group are in alphabetical order. A comment only where the reason is not obvious.
-- **Makefile:** `-include` first, `export` next, then the variables grouped under a one-line comment (project, coverage report, devsbx, SonarQube, migrations), then `.PHONY`, then the targets in sections headed `## Section ##` (devsbx, SonarQube, tests, clean, migrations, database). A command that repeats is a variable.
+- **Makefile:** `-include` first, `export` next, then the variables grouped under a one-line comment (project, coverage report, devsbx, SonarQube, migrations), then `.PHONY`, then the targets in sections headed `## Section ##` (tools, devsbx, SonarQube, tests, clean, migrations, database). A command that repeats is a variable.
 
 ## Documentation
 

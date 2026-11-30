@@ -48,6 +48,7 @@ make test                                                                       
 ```
 
 `make test` runs `dotnet format` first, then every test project with coverage, then the coverage report (`artifacts/coverage-report/index.html`, with its summary printed). `make` also has `report` (opens the coverage report), `clean`, `sbx-up` / `sbx-down` for the devsbx and `sonar` (starts the devsbx with SonarQube, begin, build, tests with coverage, end, and leaves SonarQube running so the result can be read (`make sonar-down` in the devsbx removes it); the token is `SONAR_TOKEN` in `.env`). Results go to `artifacts/test-results`.
+The .NET tools (ReportGenerator and the SonarQube scanner) are local tools in `.config/dotnet-tools.json`, at fixed versions: `make test` and `make sonar` restore them first, `make tools` does only that, and `make tools-update` moves every one to its latest version (commit the manifest it rewrites).
 
 ## Coverage
 

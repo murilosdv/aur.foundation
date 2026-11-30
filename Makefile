@@ -28,7 +28,15 @@ SONAR_BEGIN := dotnet sonarscanner begin /k:"$(SONAR_PROJECT_NAME)" /d:sonar.hos
 SONAR_END := dotnet sonarscanner end /d:sonar.token="$(SONAR_TOKEN)"
 XML_COVERAGE := --coverage --coverage-output-format xml
 
-.PHONY: sbx-up sbx-down sonar test report clean
+.PHONY: tools tools-update sbx-up sbx-down sonar test report clean
+
+## Tools: the .NET tools of .config/dotnet-tools.json; tools-update moves them all to their latest version (commit the manifest) ##
+
+tools:
+	dotnet tool restore
+
+tools-update:
+	dotnet tool update --all --local
 
 ## devsbx ##
 
@@ -40,7 +48,7 @@ sbx-down:
 
 ## SonarQube: starts the devsbx with SonarQube and leaves it running; make sonar-down (devsbx) removes it ##
 
-sonar:
+sonar: tools
 	$(SBX) docker-up PROFILE=sonar
 	rm -rf $(TEST_RESULTS)
 	@$(SONAR_BEGIN)
@@ -50,11 +58,10 @@ sonar:
 
 ## Tests: starts the devsbx first (nothing happens when it is already up), formats, runs everything with coverage, then the report ##
 
-test: sbx-up
+test: tools sbx-up
 	dotnet format $(SOLUTION)
 	rm -rf $(TEST_RESULTS) $(COVERAGE_DIR)
 	dotnet test --solution $(SOLUTION) $(COBERTURA_COVERAGE)
-	dotnet tool restore
 	$(REPORTGENERATOR)
 	cat $(COVERAGE_DIR)/Summary.txt
 
