@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 Read [the instructions file](./docs/instructions/changelog.md) to learn what and how to write here.
 
+## [OpenApi-1.0.0-preview.4] - 2026-11-30
+
+### Removed
+
+- `Aurore.Foundation.OpenApi.Swagger` is discontinued: 1.0.0-preview.3 is its last version. Use `Aurore.Foundation.OpenApi.Scalar` for the documentation UI; the OpenAPI documents are the same.
+
+---
+
 ## [AspNetCore-1.0.0-preview.5] - 2026-11-24
 
 ### Added

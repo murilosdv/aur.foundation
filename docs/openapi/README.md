@@ -2,18 +2,13 @@
 
 # OpenAPI
 
-`Aurore.Foundation.OpenApi` builds the application's OpenAPI documents on top of ASP.NET Core OpenAPI (`AddOpenApi`): **one document per API version**, with the service's information, its security schemes and the headers the platform defines. It has **no UI**: add the package of the interface you want.
+`Aurore.Foundation.OpenApi` builds the application's OpenAPI documents on top of ASP.NET Core OpenAPI (`AddOpenApi`): **one document per API version**, with the service's information, its security schemes and the headers the platform defines. It has **no UI**: add `Aurore.Foundation.OpenApi.Scalar` for one ([Scalar](./scalar.md)).
 
 ```
 dotnet add package Aurore.Foundation.OpenApi
 ```
 
-| UI package | Interface | Guide |
-|---|---|---|
-| `Aurore.Foundation.OpenApi.Scalar` | Scalar | [Scalar](./scalar.md) |
-| `Aurore.Foundation.OpenApi.Swagger` | Swagger UI | [Swagger](./swagger.md) |
-
-The documents are identical with both (or with none: the JSON alone is what client generators read). Whether they exist at all is up to the application; the archetype does not register them in Production.
+The documents are the same with or without the UI: the JSON alone is what client generators read. Whether they exist at all is up to the application; the archetype does not register them in Production.
 
 ## Wiring
 

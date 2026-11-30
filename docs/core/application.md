@@ -50,7 +50,7 @@ How long the host waits for in-flight requests to finish after a stop signal bef
 "ApiDocs": { "OAuthClientId": "api-docs" }
 ```
 
-The client id of a **public** identity-provider client used to sign in from the interactive API documentation with the authorization code flow and PKCE. A public client has no secret, so the id is not sensitive. Empty leaves the sign-in unconfigured (a token can still be pasted by hand). The documentation only runs outside production. See [Scalar](../openapi/scalar.md) and [Swagger](../openapi/swagger.md).
+The client id of a **public** identity-provider client used to sign in from the interactive API documentation with the authorization code flow and PKCE. A public client has no secret, so the id is not sensitive. Empty leaves the sign-in unconfigured (a token can still be pasted by hand). The documentation only runs outside production. See [Scalar](../openapi/scalar.md).
 
 ## `AppVersion`
 

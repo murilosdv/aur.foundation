@@ -14,7 +14,7 @@ Our own logic, never the framework or a package: a test that would pass with our
 | Project | Holds |
 |---|---|
 | `Tests.Core`, `Tests.AspNetCore`, `Tests.Telemetry` | Unit tests. `Tests.AspNetCore` also runs the request pipeline and JWT authentication on an in-memory host. |
-| `Tests.OpenApi`, `.Scalar`, `.Swagger` | Documents and UIs, each on an in-memory host. |
+| `Tests.OpenApi`, `.Scalar` | Documents and the UI, each on an in-memory host. |
 | `Tests.EntityFrameworkCore` | The tests every provider must pass (soft delete, timestamps, paging, conventions), written once as abstract classes, plus provider-independent ones. |
 | `Tests.EntityFrameworkCore.Postgres` | Runs those tests on a real PostgreSQL, and tests what is specific to it. A new provider gets the whole set by adding a fixture and one small class per test. |
 | `Tests.Shared` | Stubs and the in-memory host (`TestApp`). No tests. |
