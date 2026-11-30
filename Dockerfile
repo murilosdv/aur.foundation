@@ -29,7 +29,7 @@ COPY <<'SCRIPT' run-tests.sh
 #!/usr/bin/env bash
 set -euo pipefail
 
-for package in Core AspNetCore Telemetry OpenApi OpenApi.Scalar OpenApi.Swagger EntityFrameworkCore EntityFrameworkCore.Postgres; do
+for package in Core AspNetCore Telemetry OpenApi OpenApi.Scalar EntityFrameworkCore EntityFrameworkCore.Postgres; do
     dotnet test "tests/Tests.$package" --no-restore --configuration Release \
         --coverage --coverage-output-format cobertura --coverage-output "$package.cobertura.xml"
 done

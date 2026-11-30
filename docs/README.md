@@ -43,7 +43,6 @@ To restore the packages, add the registry first: [Installing](./installing.md).
 |---|---|
 | [OpenAPI documents](./openapi/README.md) | One document per version, security schemes, headers. |
 | [Scalar](./openapi/scalar.md) | Scalar UI with sign-in by PKCE. |
-| [Swagger UI](./openapi/swagger.md) | Swagger UI with sign-in by PKCE. |
 
 ### [Telemetry](./telemetry/README.md)
 

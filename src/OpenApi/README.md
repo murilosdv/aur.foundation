@@ -1,6 +1,6 @@
 # Aurore.Foundation.OpenApi
 
-Provider-independent OpenAPI documents for ASP.NET Core: one per API version, document info, security schemes and the documented headers of the foundation. Add the Scalar or the Swagger package for a UI.
+Provider-independent OpenAPI documents for ASP.NET Core: one per API version, document info, security schemes and the documented headers of the foundation. Add the Scalar package for a UI.
 
 ## Install
 

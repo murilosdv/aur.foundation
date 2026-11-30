@@ -10,7 +10,7 @@ This page builds a service from nothing and shows where each package plugs in. T
 |---|---|
 | Results, features, validation, pagination, settings models | `Aurore.Foundation.Core` |
 | An HTTP service: authentication, request pipeline, endpoints, health, HTTP clients | `Aurore.Foundation.AspNetCore` |
-| OpenAPI documents (and a UI) | `Aurore.Foundation.OpenApi`, plus `…OpenApi.Scalar` or `…OpenApi.Swagger` |
+| OpenAPI documents (and a UI) | `Aurore.Foundation.OpenApi`, plus `…OpenApi.Scalar` |
 | Logs, metrics and traces | `Aurore.Foundation.Telemetry` |
 | A database | `Aurore.Foundation.EntityFrameworkCore.Postgres` (brings `…EntityFrameworkCore`) |
 
@@ -98,7 +98,7 @@ What each line is, and where to read about it:
 | `ConfigureStandardHosting`, `AppDiagnostics`, `ExitCodes` | [Application](./core/application.md) |
 | `AddStandardTelemetry` | [Telemetry](./telemetry/README.md) |
 | `AddStandardMinimalEndpoints`, `MapStandardMinimalEndpoints`, `AddStandardApiVersioning` | [Minimal endpoints](./aspnetcore/minimal-endpoints.md) |
-| API documentation | [OpenAPI](./openapi/README.md), [Scalar](./openapi/scalar.md), [Swagger](./openapi/swagger.md) |
+| API documentation | [OpenAPI](./openapi/README.md), [Scalar](./openapi/scalar.md) |
 | `AddStandardRequestPipeline`, `UseStandardRequestPipeline`, `UseStandardEndpointPolicies` | [Request pipeline](./aspnetcore/request-pipeline.md), [settings](./aspnetcore/request-pipeline-settings.md) |
 | `AddStandardAuthConfiguration` | [Authentication](./aspnetcore/authentication.md) |
 | `AddStandardHealthChecks`, `MapStandardHealthChecks` | [Health checks](./aspnetcore/health-checks.md) |

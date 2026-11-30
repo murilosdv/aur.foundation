@@ -5,7 +5,7 @@
     <AssemblyName>Aurore.Foundation.OpenApi</AssemblyName>
     <RootNamespace>Aurore.Foundation.OpenApi</RootNamespace>
     <Product>Aurore Foundation @ OpenApi</Product>
-    <Description>Provider-independent OpenAPI documents for ASP.NET Core: one per API version, document info, security schemes and the documented headers of the foundation. Add the Scalar or the Swagger package for a UI.</Description>
+    <Description>Provider-independent OpenAPI documents for ASP.NET Core: one per API version, document info, security schemes and the documented headers of the foundation. Add the Scalar package for a UI.</Description>
     <PackageTags>aurore openapi aspnetcore security-schemes api-versioning</PackageTags>
   </PropertyGroup>
 

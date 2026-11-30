@@ -20,7 +20,6 @@
     <Project Path="tests/Tests.EntityFrameworkCore.Postgres/Tests.EntityFrameworkCore.Postgres.csproj" />
     <Project Path="tests/Tests.OpenApi/Tests.OpenApi.csproj" />
     <Project Path="tests/Tests.OpenApi.Scalar/Tests.OpenApi.Scalar.csproj" />
-    <Project Path="tests/Tests.OpenApi.Swagger/Tests.OpenApi.Swagger.csproj" />
     <Project Path="tests/Tests.Telemetry/Tests.Telemetry.csproj" />
   </Folder>
   <Folder Name="/T. Tests/Common/">
@@ -30,7 +29,6 @@
   <Project Path="src/Core/Core.csproj" />
   <Project Path="src/OpenApi/OpenApi.csproj" />
   <Project Path="src/OpenApi.Scalar/OpenApi.Scalar.csproj" />
-  <Project Path="src/OpenApi.Swagger/OpenApi.Swagger.csproj" />
   <Project Path="src/EntityFrameworkCore/EntityFrameworkCore.csproj" />
   <Project Path="src/EntityFrameworkCore.Postgres/EntityFrameworkCore.Postgres.csproj" />
   <Project Path="src/Telemetry/Telemetry.csproj" />
