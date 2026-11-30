@@ -25,13 +25,13 @@ Real Keycloak tokens are tested in the [archetype](https://github.com/murilosdv/
 
 Tests that need a server are marked `[Trait("Category", "Integration")]`, the others `Unit`. Run without servers with `--filter-not-trait "Category=Integration"`.
 
-They use a real server because a fake only proves the fake works (SQL translation of sorting and keyset conditions, real unique violations). **The server must already be running:**
+They use a real server because a fake only proves the fake works (SQL translation of sorting and keyset conditions, real unique violations):
 
 | Server | Address | Login |
 |---|---|---|
 | PostgreSQL | `127.0.0.1:5432` | `postgres` / `postgres` |
 
-The machine's devsbx (`aur.devsbx`) provides it: `make sbx-up` starts it (`make sbx-down` removes its containers). Each test class creates its own database and drops it afterwards. `TEST_POSTGRES_HOST` changes the host.
+The machine's devsbx (`aur.devsbx`) provides it. `make test` starts it first (nothing happens when it is already up); `dotnet test` on its own needs it running: `make sbx-up` starts it, `make sbx-down` removes its containers. Each test class creates its own database and drops it afterwards. `TEST_POSTGRES_HOST` changes the host.
 Without a server the tests fail with a message that says so; they never skip, since a silent skip hides regressions.
 
 Use `127.0.0.1`, not `localhost`: `localhost` resolves to `::1` first, and Docker in WSL does not forward IPv6.
@@ -44,15 +44,14 @@ In CI, the jobs of the two EF packages start their server with the [`start-servi
 dotnet test --solution Foundation.slnx                                            # everything
 dotnet test --project tests/Tests.Core/Tests.Core.csproj                          # one project
 dotnet test --solution Foundation.slnx --filter-not-trait "Category=Integration"  # no servers needed
-make test                                                                         # everything in a Linux container, with coverage
+make test                                                                         # starts the devsbx, formats, everything with coverage and the report
 ```
 
-`make` also has `test-local` (runs `dotnet format` first, then the tests), `report` (opens the coverage report), `clean`, `sbx-up` / `sbx-down` for the devsbx and `sonar` (starts the devsbx with SonarQube, begin, build, tests with coverage, end, and leaves SonarQube running so the result can be read (`make sonar-down` in the devsbx removes it); the token is `SONAR_TOKEN` in `.env`). Results go to `artifacts/test-results`, the coverage report to `artifacts/coverage-report/index.html`.
-The container run matches CI (Linux, Release) and reaches the server on the `devsbx` network as `sbx-postgres`.
+`make test` runs `dotnet format` first, then every test project with coverage, then the coverage report (`artifacts/coverage-report/index.html`, with its summary printed). `make` also has `report` (opens the coverage report), `clean`, `sbx-up` / `sbx-down` for the devsbx and `sonar` (starts the devsbx with SonarQube, begin, build, tests with coverage, end, and leaves SonarQube running so the result can be read (`make sonar-down` in the devsbx removes it); the token is `SONAR_TOKEN` in `.env`). Results go to `artifacts/test-results`.
 
 ## Coverage
 
-The reference is **80% line coverage per package**, measured by the container run without the test projects. It is not a gate: Windows-only code cannot count on Linux, and we do not write tests to move the number.
+The reference is **80% line coverage per package**, measured by `make test` without the test projects. It is not a gate: platform-specific code only counts on its platform, and we do not write tests to move the number.
 A package well below it is missing tests of real logic or carries code that should be excluded.
 
 Exclude with `[ExcludeFromCodeCoverage]` what holds no logic:
@@ -61,4 +60,4 @@ Exclude with `[ExcludeFromCodeCoverage]` what holds no logic:
 - Methods that only chain framework calls to register something, with no decision, loop or computed value. Tag the method, not the class, when a sibling has logic.
 - Attributes that only name a type.
 
-Anything with a decision, computed value or error handling is tested, even wiring: a registration that depends on a setting is logic. Generated code is filtered out of the report (`-classfilters` in the `Dockerfile`).
+Anything with a decision, computed value or error handling is tested, even wiring: a registration that depends on a setting is logic. Generated code is filtered out of the report (`REPORT_CLASS_FILTERS` in the `Makefile`).
