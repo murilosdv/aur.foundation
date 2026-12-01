@@ -4,7 +4,7 @@
         <TelemetryVersion>1.0.0-preview.4</TelemetryVersion>
         <AspNetCoreVersion>1.0.0-preview.5</AspNetCoreVersion>
         <OpenApiVersion>1.0.0-preview.4</OpenApiVersion>
-        <OpenApiScalarVersion>1.0.0-preview.4</OpenApiScalarVersion>
+        <OpenApiScalarVersion>1.0.0-preview.5</OpenApiScalarVersion>
         <EntityFrameworkCoreVersion>1.0.0-preview.4</EntityFrameworkCoreVersion>
         <EntityFrameworkCorePostgresVersion>1.0.0-preview.4</EntityFrameworkCorePostgresVersion>
     </PropertyGroup>
