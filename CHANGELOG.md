@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 Read [the instructions file](./docs/instructions/changelog.md) to learn what and how to write here.
 
+## [OpenApi.Scalar-1.0.0-preview.5] - 2026-12-01
+
+### Changed
+
+- `Scalar.AspNetCore.Microsoft` updated from 3.2.0 to 3.4.1.
+
+---
+
 ## [OpenApi-1.0.0-preview.4] - 2026-11-30
 
 ### Removed
