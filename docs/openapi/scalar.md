@@ -14,15 +14,23 @@ builder.ConfigureStandardScalarDocuments(endpoints.Versions);
 app.MapOpenApi();
 app.MapScalarApiReference(options => options
     .WithTitle(appSettings.AppInformation.Component.ToTitleCase())
+    .WithStandardHttpClients()
     .WithStandardAuthentication(appSettings.IdentityProvider, appSettings.ApiDocs));
 ```
 
 | Method | Does |
 |---|---|
 | `ConfigureStandardScalarDocuments(versions)` | Registers **one Scalar document per catalog version**, in the order given (the first is the default), and marks the deprecated ones. |
-| `WithStandardAuthentication(identityProvider, apiDocs)` | Pre-configures the **Authorize** button for the OAuth2 authorization code flow with **PKCE (SHA-256)**, so signing in from the page redirects to the identity provider without pasting anything. Uses `ApiDocs:OAuthClientId` as the client and `IdentityProvider:Scopes` as the scopes. Does nothing when the client id is empty. |
+| `WithStandardAuthentication(identityProvider, apiDocs)` | Pre-configures the **Authorize** button for the OAuth2 authorization code flow with **PKCE (SHA-256)**, so signing in from the page redirects to the identity provider without pasting anything. Uses `ApiDocs:OAuthClientId` as the client and `IdentityProvider:Scopes` as the scopes. An identity provider on plain HTTP is added to Scalar's **trusted local origins** (see below). Does nothing when the client id is empty. |
+| `WithStandardHttpClients()` | Shows code samples only for **curl** (the default), **C#** and **JavaScript**: Scalar ids `shell/curl`, `csharp/*` and `js/*`. To offer others, call Scalar's `WithHttpClients(...)` after it with the full list. |
 
-Theme, title and default HTTP client are set by the application when it maps the page.
+Theme and title are set by the application when it maps the page.
+
+## Identity providers on plain HTTP
+
+Scalar only signs in over HTTPS, except on origins listed in its `trustedLocalOrigins`. A development or QA identity provider often runs on plain HTTP (`http://keycloak.qa.internal:8080`), so when `IdentityProvider:AuthorityUrl` is HTTP, `WithStandardAuthentication` adds its origin (scheme, host and port) to that list, keeping any origin the application added before. An HTTPS provider is left alone. Requests to a trusted origin also skip Scalar's proxy, when one is set, and go straight from the browser, so the identity provider must allow the page origin (CORS, the web origin of the client).
+
+Plain HTTP is for development and QA only: in production the authority must be HTTPS (`IdentityProvider` validation) and the page is not mapped.
 
 ## Setting up the sign-in
 

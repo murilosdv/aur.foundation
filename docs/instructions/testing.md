@@ -45,9 +45,11 @@ dotnet test --solution Foundation.slnx                                          
 dotnet test --project tests/Tests.Core/Tests.Core.csproj                          # one project
 dotnet test --solution Foundation.slnx --filter-not-trait "Category=Integration"  # no servers needed
 make test                                                                         # starts the devsbx, formats, everything with coverage and the report
+make wsl-test                                                                     # the same, with the tests in WSL
 ```
 
 `make test` runs `dotnet format` first, then every test project with coverage, then the coverage report (`artifacts/coverage-report/index.html`, with its summary printed). `make` also has `report` (opens the coverage report), `clean`, `sbx-up` / `sbx-down` for the devsbx and `sonar` (starts the devsbx with SonarQube, begin, build, tests with coverage, end, and leaves SonarQube running so the result can be read (`make sonar-down` in the devsbx removes it); the token is `SONAR_TOKEN` in `.env`). Results go to `artifacts/test-results`.
+`make wsl-test` does the same in WSL, for when Windows blocks the test binaries (Smart App Control), from Windows or from a WSL shell: it copies the repository to `~/.cache/aur/<repo>` in the Linux file system (no `bin` and `obj` shared with Windows, and faster than `/mnt/d`), runs the tests there and brings back `artifacts/` (so `make report` works as usual) and the files the run changed, such as the ones `dotnet format` fixed. WSL needs the .NET SDK of `global.json`, `make` and `rsync`.
 The .NET tools (ReportGenerator and the SonarQube scanner) are local tools in `.config/dotnet-tools.json`, at fixed versions: `make test` and `make sonar` restore them first, `make tools` does only that, and `make tools-update` moves every one to its latest version (commit the manifest it rewrites).
 
 ## Coverage
