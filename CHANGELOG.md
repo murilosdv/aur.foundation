@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 Read [the instructions file](./docs/instructions/changelog.md) to learn what and how to write here.
 
+## [Telemetry-1.0.0-preview.5] - 2026-12-05
+
+### Changed
+
+- `OpenTelemetry.Exporter.Console`, `OpenTelemetry.Exporter.OpenTelemetryProtocol` and `OpenTelemetry.Extensions.Hosting` updated from 1.21.0 to 1.22.0-rc.1, a release candidate. Its breaking changes are in `Baggage`, which the package does not use: changes made in an awaited method no longer reach the caller's baggage.
+
+---
+
 ## [OpenApi-1.0.0-preview.4] - 2026-11-30
 
 ### Removed

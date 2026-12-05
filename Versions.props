@@ -1,7 +1,7 @@
 <Project>
     <PropertyGroup>
         <CoreVersion>1.0.0-preview.4</CoreVersion>
-        <TelemetryVersion>1.0.0-preview.4</TelemetryVersion>
+        <TelemetryVersion>1.0.0-preview.5</TelemetryVersion>
         <AspNetCoreVersion>1.0.0-preview.5</AspNetCoreVersion>
         <OpenApiVersion>1.0.0-preview.4</OpenApiVersion>
         <OpenApiScalarVersion>1.0.0-preview.4</OpenApiScalarVersion>
