@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Aurore.Foundation.AspNetCore.MinimalApis;
@@ -68,7 +69,53 @@ public sealed class ScalarTests
         Assert.Contains("openapi/v2.json", html);
     }
 
-    private static Task<TestApp> StartAsync(ApiDocsOptions apiDocs)
+    [Fact(DisplayName = "An identity provider on plain HTTP is a trusted local origin, so the sign-in works without HTTPS")]
+    public async Task HttpIdentityProviderIsTrusted()
+    {
+        // Arrange
+        var identity = _identity with { AuthorityUrl = "http://idp.dev.internal:8080/realms/test" };
+        await using var app = await StartAsync(new ApiDocsOptions { OAuthClientId = "api-docs" }, identity);
+
+        // Act
+        var html = await app.Client.GetStringAsync("/scalar/", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("trustedLocalOrigins", html);
+        Assert.Contains("http://idp.dev.internal:8080", html);
+        Assert.DoesNotContain("http://idp.dev.internal:8080/realms", html);
+    }
+
+    [Fact(DisplayName = "An identity provider on HTTPS needs no trusted local origin")]
+    public async Task HttpsIdentityProviderIsNotTrusted()
+    {
+        // Arrange
+        await using var app = await StartAsync(new ApiDocsOptions { OAuthClientId = "api-docs" });
+
+        // Act
+        var html = await app.Client.GetStringAsync("/scalar/", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.DoesNotContain("trustedLocalOrigins", html);
+    }
+
+    [Fact(DisplayName = "The standard HTTP clients are curl (the default), C# and JavaScript")]
+    public async Task StandardHttpClientsAreCurlCSharpAndJavaScript()
+    {
+        // Arrange
+        await using var app = await StartAsync(new ApiDocsOptions(), configure: x => x.WithStandardHttpClients());
+
+        // Act
+        var html = await app.Client.GetStringAsync("/scalar/", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("\"httpClients\":[\"shell/curl\",\"csharp/*\",\"js/*\"]", html);
+        Assert.Contains("\"defaultHttpClient\":\"shell/curl\"", html);
+    }
+
+    private static Task<TestApp> StartAsync(
+        ApiDocsOptions apiDocs,
+        IdentityProviderOptions? identity = null,
+        Func<ScalarOptions, ScalarOptions>? configure = null)
     {
         return TestApp.StartAsync(
             builder =>
@@ -81,7 +128,8 @@ public sealed class ScalarTests
             app =>
             {
                 app.MapOpenApi();
-                app.MapScalarApiReference(options => options.WithStandardAuthentication(_identity, apiDocs));
+                app.MapScalarApiReference(options =>
+                    (configure ?? (x => x))(options.WithStandardAuthentication(identity ?? _identity, apiDocs)));
             });
     }
 }
