@@ -1,51 +1,59 @@
 name: PR check
 
-# In order: commit messages, pull request title and formatting (cheap, no package needed), which packages changed, then each of them (version, tests, pack) with CodeQL alongside. Nothing is published.
-# "edited" (title or description changed) re-runs only the conventional-commit job, so fixing a title does not rebuild every package.
+# In order: formatting (cheap, no package needed), every test of the solution, which packages changed, then each of them (version, pack) with CodeQL alongside. Nothing is published.
+# Every test runs, whatever changed: a package is built against the others as they are in the pull request, and a change to the tests or the build files is tested too.
+# The commit messages and the title are checked by conventional-commits.yaml.
+# "Package checks" sums up the jobs of each changed package and CodeQL, whose names change with the packages, so it can be a required check.
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
-  conventional-commit:
-    name: Conventional commit
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Validate the pull request title and commit messages
-        uses: ./.github/actions/conventional-commits
-        with:
-          base-sha: ${{ github.event.pull_request.base.sha }}
-          head-sha: ${{ github.event.pull_request.head.sha }}
-          title: ${{ github.event.pull_request.title }}
-
   format:
     name: Format
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Verify formatting matches .editorconfig
         run: dotnet format Foundation.slnx --verify-no-changes
 
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Start the servers the tests need
+        uses: ./.github/actions/start-services
+        with:
+          services: postgres
+
+      - name: Build and test the whole solution
+        uses: ./.github/actions/build-test
+        with:
+          project: Foundation.slnx
+          test-project: Foundation.slnx
+          coverage: "true"
+
+      - name: Summarize coverage
+        uses: ./.github/actions/coverage-summary
+        with:
+          name: Foundation
+
   detect:
     name: Changed packages
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     outputs:
       packages: ${{ steps.detect.outputs.packages }}
@@ -53,7 +61,7 @@ jobs:
       base-sha: ${{ steps.detect.outputs.base-sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -82,7 +90,7 @@ jobs:
       base-sha: ${{ needs.detect.outputs.base-sha }}
       head-sha: ${{ github.event.pull_request.head.sha }}
       publish: false
-      collect-coverage: true
+      run-tests: false
 
   codeql:
     name: CodeQL
@@ -93,3 +101,14 @@ jobs:
       contents: read
       security-events: write
     uses: ./.github/workflows/codeql.yaml
+
+  packages-result:
+    name: Package checks
+    needs: [packages, codeql]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every changed package and CodeQL passed, or nothing changed
+        env:
+          RESULTS: ${{ needs.packages.result }} ${{ needs.codeql.result }}
+        run: '! grep -qE "failure|cancelled" <<< "$RESULTS"'

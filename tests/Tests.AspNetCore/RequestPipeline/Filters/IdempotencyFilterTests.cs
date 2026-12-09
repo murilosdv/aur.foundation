@@ -192,6 +192,37 @@ public sealed class IdempotencyFilterTests : IAsyncDisposable
         Assert.Same(own, first);
     }
 
+    [Fact(DisplayName = "A request that waited on a failed one with the same key runs the endpoint itself")]
+    public async Task WaiterOnAFailedRequestRunsTheEndpoint()
+    {
+        // Arrange
+        var calls = 0;
+        var started = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+
+        async ValueTask<object?> Endpoint(EndpointFilterInvocationContext _)
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                started.SetResult();
+                await release.Task;
+            }
+
+            return TypedResults.Conflict();
+        }
+
+        // Act
+        var first = Invoke("alice", "key-1", Endpoint);
+        await started.Task;
+        var second = Invoke("alice", "key-1", Endpoint);
+        release.SetResult();
+
+        // Assert
+        Assert.Equal(StatusCodes.Status409Conflict, StatusOf(await first));
+        Assert.Equal(StatusCodes.Status409Conflict, StatusOf(await second));
+        Assert.Equal(2, calls);
+    }
+
     private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection().AddLogging();
@@ -212,10 +243,20 @@ public sealed class IdempotencyFilterTests : IAsyncDisposable
         return Assert.IsType<IStatusCodeHttpResult>(result, exactMatch: false).StatusCode;
     }
 
-    private async Task<object?> Invoke(
+    private Task<object?> Invoke(
         string user,
         string? idempotencyKey,
         Func<EndpointFilterInvocationContext, object?> endpoint,
+        string path = "/orders",
+        bool required = false)
+    {
+        return Invoke(user, idempotencyKey, context => ValueTask.FromResult(endpoint(context)), path, required);
+    }
+
+    private async Task<object?> Invoke(
+        string user,
+        string? idempotencyKey,
+        Func<EndpointFilterInvocationContext, ValueTask<object?>> endpoint,
         string path = "/orders",
         bool required = false)
     {
@@ -226,6 +267,6 @@ public sealed class IdempotencyFilterTests : IAsyncDisposable
         var http = HttpContextFactory.Create(_provider, user, "POST", path);
         http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new IdempotencyMetadata(required)), "test"));
 
-        return await filter.InvokeAsync(EndpointFilterInvocationContext.Create(http), context => ValueTask.FromResult(endpoint(context)));
+        return await filter.InvokeAsync(EndpointFilterInvocationContext.Create(http), context => endpoint(context));
     }
 }

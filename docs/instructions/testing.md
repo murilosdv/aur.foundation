@@ -31,7 +31,7 @@ They use a real server because a fake only proves the fake works (SQL translatio
 |---|---|---|
 | PostgreSQL | `127.0.0.1:5432` | `postgres` / `postgres` |
 
-The machine's devsbx (`aur.devsbx`) provides it. `make test` starts it first (nothing happens when it is already up); `dotnet test` on its own needs it running: `make sbx-up` starts it, `make sbx-down` removes its containers. Each test class creates its own database and drops it afterwards. `TEST_POSTGRES_HOST` changes the host.
+The machine's devsbx (`aur.devsbx`) provides it. `make test` starts it first (nothing happens when it is already up); `dotnet test` on its own needs it running: `make sbx-up` starts it, `make sbx-down` stops its containers. Each test class creates its own database and drops it afterwards. `TEST_POSTGRES_HOST` changes the host.
 Without a server the tests fail with a message that says so; they never skip, since a silent skip hides regressions.
 
 Use `127.0.0.1`, not `localhost`: `localhost` resolves to `::1` first, and Docker in WSL does not forward IPv6.

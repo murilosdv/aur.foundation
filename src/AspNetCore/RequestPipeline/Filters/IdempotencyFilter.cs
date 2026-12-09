@@ -79,12 +79,12 @@ internal sealed class IdempotencyFilter(
             if (executed)
                 return original;
 
-
             return new ReplayedResult(entry);
         }
         catch (NotCacheableResultException)
         {
-            return original;
+            // A request that waited on another one with the same key gets its failure without having run: it runs now.
+            return executed ? original : await next(context);
         }
     }
 

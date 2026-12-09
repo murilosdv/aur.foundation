@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 Read [the instructions file](./docs/instructions/changelog.md) to learn what and how to write here.
 
+## [AspNetCore-1.0.0-preview.6] - 2026-12-09
+
+### Fixed
+
+- Idempotency: when two requests with the same `Idempotency-Key` arrived together and the first one failed, the second answered an empty 200 without running the endpoint. It now runs the endpoint itself.
+
+---
+
 ## [OpenApi.Scalar-1.0.0-preview.5] - 2026-12-06
 
 ### Added
