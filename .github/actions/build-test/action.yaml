@@ -8,17 +8,17 @@ inputs:
     description: Path of the project (or solution) to build.
     required: true
   test-project:
-    description: Folder of the test project. Empty, or a folder without a project, skips the tests.
+    description: Folder of the test project, or a .slnx for all of them. Empty, or a folder without a project, skips the tests.
     required: false
     default: ""
   configuration:
     description: Build configuration.
     required: false
     default: Release
-  coverage-file:
-    description: File name of the Cobertura report to produce. Empty collects no coverage.
+  coverage:
+    description: "'true' collects Cobertura coverage, one file per test project in artifacts/test-results."
     required: false
-    default: ""
+    default: "false"
   global-json-file:
     description: global.json that selects the SDK.
     required: false
@@ -28,7 +28,7 @@ runs:
   using: composite
   steps:
     - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         global-json-file: ${{ inputs.global-json-file }}
 
@@ -44,5 +44,5 @@ runs:
       env:
         TEST_PROJECT: ${{ inputs.test-project }}
         CONFIGURATION: ${{ inputs.configuration }}
-        COVERAGE_FILE: ${{ inputs.coverage-file }}
+        COVERAGE: ${{ inputs.coverage }}
       run: bash "${{ github.action_path }}/../../workflows/scripts/run-tests.sh"

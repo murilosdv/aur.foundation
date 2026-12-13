@@ -1,6 +1,6 @@
 name: Package pipeline
 
-# What happens to one package that changed. verify: version, servers, build and test, pack. publish (only when asked): push exactly what verify packed.
+# What happens to one package that changed. verify: version, servers, build and test (unless run-tests is false), pack. publish (only when asked): push exactly what verify packed.
 # One package never waits for another: a failure stops that package only.
 on:
   workflow_call:
@@ -22,11 +22,11 @@ on:
         required: false
         type: boolean
         default: true
-      collect-coverage:
-        description: Collect coverage and add a summary to the job (informational, never fails the job).
+      run-tests:
+        description: Run the tests of the package. False for pull requests, which run every test of the solution in a job of their own.
         required: false
         type: boolean
-        default: false
+        default: true
       skip-version-sync:
         description: Bypass the "the package and its version change together" check. Only set by the manual run of the publish workflow.
         required: false
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -55,21 +55,13 @@ jobs:
       - name: Start the servers the tests need
         uses: ./.github/actions/start-services
         with:
-          services: ${{ inputs.package-name == 'EntityFrameworkCore.Postgres' && 'postgres' || '' }}
+          services: ${{ inputs.run-tests && inputs.package-name == 'EntityFrameworkCore.Postgres' && 'postgres' || '' }}
 
       - name: Build and test
         uses: ./.github/actions/build-test
         with:
           project: src/${{ inputs.package-name }}/${{ inputs.package-name }}.csproj
-          test-project: tests/Tests.${{ inputs.package-name }}
-          coverage-file: ${{ inputs.collect-coverage && format('{0}.cobertura.xml', inputs.package-name) || '' }}
-
-      - name: Summarize coverage
-        if: inputs.collect-coverage == true
-        uses: ./.github/actions/coverage-summary
-        with:
-          name: ${{ inputs.package-name }}
-          file-name: ${{ inputs.package-name }}.cobertura.xml
+          test-project: ${{ inputs.run-tests && format('tests/Tests.{0}', inputs.package-name) || '' }}
 
       - name: Pack
         uses: ./.github/actions/pack-package
@@ -85,7 +77,7 @@ jobs:
 
       - name: Keep the package
         if: inputs.publish == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package-${{ inputs.package-name }}
           path: |
@@ -107,10 +99,10 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download the verified package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: package-${{ inputs.package-name }}
 
@@ -126,7 +118,7 @@ jobs:
           api-key: ${{ steps.login.outputs.NUGET_API_KEY }}
 
       - name: Upload the record
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: published-${{ inputs.package-name }}
           path: published/${{ inputs.package-name }}.txt

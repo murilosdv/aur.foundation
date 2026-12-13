@@ -7,15 +7,18 @@ The version of a package is its line in [`Versions.props`](../../Versions.props)
 - A package **changes** when its folder `src/<Package>` changes, or when a package it references gets another version in [`Directory.Packages.props`](../../Directory.Packages.props) (a dependency of a test project does not count). A change goes with a change of that package's version in the same pull request, and the reverse: a version that changes with nothing behind it fails. A new version of a dependency alone needs no `src` change, only the bump and the changelog entry. The pipeline fails otherwise.
 - That version also needs its entry in the [changelog](./changelog.md): `## [<Package>-<version>]`, the first one of that package, and only one. The pipeline fails otherwise. This covers a new package too.
 - A preview has a suffix: `0.2.0-preview.1`.
-- A package is **changed** when its `src` folder, a dependency of it in `Directory.Packages.props`, or its `Versions.props` line changed. Only changed packages run, each on its own. Packages that depend on a changed one are not rebuilt.
+- A package is **changed** when its `src` folder, a dependency of it in `Directory.Packages.props`, or its `Versions.props` line changed. Only changed packages are versioned, packed and published, each on its own. Packages that depend on a changed one are not republished; the pull request has already tested them against it, since it runs every test of the solution.
 
 - Each package has its own `README.md` in its `src` folder: it is what nuget.org shows. Links in it are absolute (`https://github.com/murilosdv/aur.foundation/blob/main/...`), because relative ones do not work there. The description and the tags are in its project file; the authors, license, repository and release notes link are in `Directory.Build.props`.
 
-## Pull request ([`pr-check.yaml`](../../.github/workflows/pr-check.yaml))
+## Pull request ([`pr-check.yaml`](../../.github/workflows/pr-check.yaml), [`conventional-commits.yaml`](../../.github/workflows/conventional-commits.yaml))
 
-1. Conventional Commits on the pull request title and on every commit, and `dotnet format --verify-no-changes`. Editing the title re-runs only the Conventional Commits job.
-2. Detect the changed packages.
-3. Each changed package runs the pipeline without publishing, and CodeQL runs alongside (skipped when no package changed).
+`main` takes changes only through a squashed pull request that is up to date with it and has passed every required check: `Conventional commit`, `Format`, `Test`, `Changed packages` and `Package checks`. Nobody can bypass it (the ruleset "Protect main" in the repository settings).
+
+1. Conventional Commits on the pull request title and on every commit, in a workflow of its own: editing the title re-runs only that one. In the same workflow as the others, an edit would re-run them as skipped, and a skipped required check counts as passed. Then `dotnet format --verify-no-changes`.
+2. Every test of the solution, with PostgreSQL and a coverage summary, whatever changed: a package is tested against the others as they are in the pull request, and a change to the tests or the build files is tested too.
+3. Detect the changed packages.
+4. Each changed package runs the pipeline without publishing or testing again (version, pack), and CodeQL runs alongside (skipped when no package changed). `Package checks` passes when all of them passed or nothing changed: the names of the package jobs change with the packages, so this is the check the ruleset requires.
 
 ## Merge to `main` ([`publish.yaml`](../../.github/workflows/publish.yaml))
 
@@ -27,7 +30,7 @@ The manual run of `publish.yaml` can skip the version check (which includes the 
 
 ## Package pipeline ([`package-pipeline.yaml`](../../.github/workflows/package-pipeline.yaml))
 
-- **verify:** read the version and check it against `src`, start the servers the tests need, build and test (coverage summary on pull requests), pack. When publishing, it uploads the `.nupkg`.
+- **verify:** read the version and check it against `src`, start the servers the tests need, build and test (only when publishing: a pull request has tested everything already), pack. When publishing, it uploads the `.nupkg`.
 - **publish:** log in to nuget.org with [trusted publishing](#nugetorg-trusted-publishing) and push that same `.nupkg`. A version already on nuget.org fails that package only.
 
 ## NuGet versions

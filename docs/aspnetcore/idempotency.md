@@ -28,6 +28,7 @@ A replay carries the stored status, the JSON body, the headers the endpoint itse
 
 - **The key means the request.** It is scoped to the caller (user id, or client IP when anonymous), the method and the path. The same key always means the same request **whatever the body says**: sending a different body with a used key still gets the first answer. Two callers using the same key never see each other's result.
 - **Only successful (2xx) results are stored.** A failure is not cached, so the client can retry and succeed.
+- **The same key at the same time:** a second request that reaches the same instance while the first is still running waits for it and gets its answer (on another instance both run: see below). If the first one fails, nothing is stored and the second runs the endpoint itself.
 - Only results the filter can write again are stored: typed results with a status and plain objects (written as 200 JSON). A plain `string` result is written as text and is not stored.
 - Stored for `RequestPipeline:Idempotency:CacheDurationSeconds` (24 hours by default).
 
