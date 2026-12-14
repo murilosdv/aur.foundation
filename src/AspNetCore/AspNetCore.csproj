@@ -23,6 +23,8 @@
     <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- shortcut: pins past the vulnerable 10.0.2 that Microsoft.IdentityModel.Tokens brings (GHSA-jhxf-6qff-p2jg), drop once it references a fixed version -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
