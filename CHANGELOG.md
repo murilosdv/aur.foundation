@@ -6,6 +6,58 @@ All notable changes to this project will be documented in this file.
 
 Read [the instructions file](./docs/instructions/changelog.md) to learn what and how to write here.
 
+## [AspNetCore-1.0.0-preview.7] - 2026-12-14
+
+### Changed
+
+- `Microsoft.AspNetCore.Authentication.JwtBearer` updated from 11.0.0 to 11.0.1, `Microsoft.Extensions.Caching.Hybrid` and `Microsoft.Extensions.Http.Resilience` from 11.0.1 to 11.1.0.
+
+### Security
+
+- `Microsoft.Bcl.Cryptography` is referenced directly at 11.0.1. JWT validation brought in 10.0.2, which has a known high severity vulnerability ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)).
+
+---
+
+## [Telemetry-1.0.0-preview.6] - 2026-12-14
+
+### Changed
+
+- `OpenTelemetry.Exporter.Console`, `OpenTelemetry.Exporter.OpenTelemetryProtocol` and `OpenTelemetry.Extensions.Hosting` updated from the 1.22.0-rc.1 release candidate to the 1.22.0 release.
+
+---
+
+## [OpenApi-1.0.0-preview.5] - 2026-12-14
+
+### Changed
+
+- `Microsoft.AspNetCore.OpenApi` updated from 11.0.0 to 11.0.1.
+
+---
+
+## [OpenApi.Scalar-1.0.0-preview.6] - 2026-12-14
+
+### Changed
+
+- `Scalar.AspNetCore.Microsoft` updated from 3.4.3 to 3.5.0.
+
+---
+
+## [EntityFrameworkCore-1.0.0-preview.5] - 2026-12-14
+
+### Changed
+
+- `Microsoft.EntityFrameworkCore.Relational` updated from 11.0.0 to 11.0.1.
+
+---
+
+## [EntityFrameworkCore.Postgres-1.0.0-preview.5] - 2026-12-14
+
+### Changed
+
+- `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Relational` and `Microsoft.Extensions.Diagnostics.HealthChecks` updated from 11.0.0 to 11.0.1.
+
+---
+
 ## [AspNetCore-1.0.0-preview.6] - 2026-12-09
 
 ### Fixed
