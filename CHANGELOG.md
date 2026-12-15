@@ -6,6 +6,51 @@ All notable changes to this project will be documented in this file.
 
 Read [the instructions file](./docs/instructions/changelog.md) to learn what and how to write here.
 
+## [EntityFrameworkCore.Postgres-1.0.0-preview.6] - 2026-12-15
+
+### Added
+
+- `AddStandardDbContext` takes an optional `npgsql` callback that configures the Npgsql provider: retries on failure, command timeout, the migrations assembly, enum mappings and plugins such as NodaTime.
+- `AddPostgresHealthCheck` takes optional `critical` and `timeout`: a database the service can work without only degrades it when it fails.
+
+### Fixed
+
+- A database that answered `SELECT 1` with something else than 1 was reported Unhealthy whatever the failure status of the check; it now uses the check's failure status, as a connection failure already did.
+
+---
+
+## [AspNetCore-1.0.0-preview.8] - 2026-12-15
+
+### Added
+
+- `AddStandardHealthChecks` takes an optional callback with the health checks builder, and two helpers that set the tags and failure status for you: `AddReadinessCheck<T>(name, critical)` and `AddLivenessCheck<T>(name)`.
+- `AddStandardAuthConfiguration` takes an optional callback with the `AuthenticationBuilder`, to add another scheme next to JWT bearer and the API keys.
+- `AddStandardHttpDependency` takes an optional callback to change the standard resilience (timeouts, retries, circuit breaker) of one dependency.
+- Every step of the request pipeline is public (`AddStandardRateLimiting`, `UseStandardSecurityHeaders`, …), to write the pipeline out and put your own middleware between two steps.
+- The guides show how to extend each of these, and a new page, [Standard, extend, override](./docs/extending.md), says package by package what can be added, replaced or stays fixed.
+
+### Changed
+
+- `/health/live` runs the checks tagged `liveness` and answers 503 when one fails. Without any, it answers as before.
+- `MapStandardHealthChecks` works on any `IEndpointRouteBuilder`, so a route group can move the endpoints under a prefix, and returns the three endpoints (`HealthCheckEndpoints`) instead of the application, to add conventions to one of them.
+- The JWT role mapping wraps the `OnTokenValidated` event the application sets, instead of being replaced by it: roles are mapped before the application's handler runs.
+- A `CustomizeProblemDetails` the application assigns no longer replaces the standard one: the `traceId` extension is still removed, then the application's delegate runs.
+
+---
+
+## [Telemetry-1.0.0-preview.7] - 2026-12-15
+
+### Added
+
+- `AddStandardTelemetry` takes an optional callback with a `TelemetryBuilder`, to add to the standard setup signal by signal: the resource (`ConfigureResource`), tracing sources, instrumentation, sampler and processors (`WithTracing`), more trace exporters (`WithTraceExporters`), metrics (`WithMetrics`) and logs (`WithLogging`). Each runs at a fixed point: a sampler set there replaces the standard one, processors run before the exporters, and added trace exporters only see data the privacy processor already protected.
+- The guide shows how to add sources, instrumentation, samplers, processors, exporters, views and resource attributes, and how to reconfigure the console logger.
+
+### Changed
+
+- A `Filter` the application sets on the ASP.NET Core or HTTP client trace instrumentation no longer replaces the standard one: `/health/` and the excluded paths are still never traced, and the application's filter decides for the rest.
+
+---
+
 ## [AspNetCore-1.0.0-preview.7] - 2026-12-14
 
 ### Changed

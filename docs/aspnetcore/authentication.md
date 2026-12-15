@@ -126,6 +126,67 @@ The OpenAPI document follows ([OpenAPI](../openapi/README.md)): an endpoint pinn
 
 Resource groups require an authenticated caller **by default**, so a new endpoint fails closed. Opt out with `RequireAuthorization => false` on the group or `.AllowAnonymous()` on the endpoint ([minimal endpoints](./minimal-endpoints.md#authorization)).
 
+## Extending
+
+### Another scheme
+
+A partner that signs requests, a mutual TLS client, a second identity provider: add the scheme in the third argument. It sits next to JWT bearer and the API keys, and endpoints pick it by name:
+
+```csharp
+services.AddStandardAuthConfiguration(appSettings.IdentityProvider, appSettings.ApiKeys, auth => auth
+    .AddScheme<PartnerSignatureOptions, PartnerSignatureHandler>("PartnerSignature", options => options.Secret = partnerSecret));
+
+group.RequireAuthorization(policy => policy
+    .AddAuthenticationSchemes("PartnerSignature")
+    .RequireAuthenticatedUser());
+```
+
+A caller of the default scheme never reaches it: `RequireAuthorization()` alone keeps accepting bearer tokens and API keys only. To let the default scheme pick yours too, change its selector after the registration:
+
+```csharp
+services.Configure<PolicySchemeOptions>(AuthenticationDefaults.BearerOrApiKeyScheme, options =>
+{
+    var standard = options.ForwardDefaultSelector;
+    options.ForwardDefaultSelector = context => context.Request.Headers.ContainsKey("X-Partner-Signature")
+        ? "PartnerSignature"
+        : standard?.Invoke(context);
+});
+```
+
+The `BearerOrApiKey` scheme exists only when API keys are configured.
+
+### JWT bearer events and options
+
+Change the JWT bearer as with any ASP.NET Core application, after the registration. **The role mapping is kept** whatever you do with the events: it runs first, then your `OnTokenValidated`, so your handler already sees the normalized roles.
+
+```csharp
+services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+{
+    options.MapInboundClaims = false;
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = context =>
+        {
+            context.Principal?.AddIdentity(new ClaimsIdentity([new("tenant", "acme")]));   // the token's roles are already mapped here
+            return Task.CompletedTask;
+        },
+        OnAuthenticationFailed = context => { … },
+    };
+});
+```
+
+Use `Configure`, as above, or `PostConfigure` registered before `AddStandardAuthConfiguration`. Events set through `EventsType` (a class resolved from the services) skip the mapping: derive from `JwtBearerEvents` and set `options.Events` instead.
+
+### Extend or override
+
+| | What |
+|---|---|
+| **Extend** | More schemes next to JWT bearer and API keys; your JWT events (`OnTokenValidated` runs after the role mapping). |
+| **Override** | Any JWT bearer option (`Configure<JwtBearerOptions>`). Which scheme the default one forwards to (`PolicySchemeOptions.ForwardDefaultSelector`). |
+| **Fixed** | The role mapping, unless events come from `EventsType`. |
+
+The same rule for every package is in [Extending the foundation](../extending.md).
+
 ## Errors
 
 A missing or invalid credential is answered `401`, a caller without the required role or scope `403`, both with a problem body ([results to HTTP](./results-to-http.md)).

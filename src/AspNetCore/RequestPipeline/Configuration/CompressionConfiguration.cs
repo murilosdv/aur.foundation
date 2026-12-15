@@ -13,7 +13,13 @@ namespace Aurore.Foundation.AspNetCore.RequestPipeline.Configuration;
 /// </summary>
 public static class CompressionConfiguration
 {
-    internal static IServiceCollection AddStandardResponseCompression(
+    /// <summary>
+    /// Brotli and gzip at the fastest level, problem+json included. Nothing is registered when compression is disabled.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">Whether compression is on, and over HTTPS.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    public static IServiceCollection AddStandardResponseCompression(
         this IServiceCollection services,
         ResponseCompressionConfigurationOptions options)
     {
@@ -38,7 +44,7 @@ public static class CompressionConfiguration
     /// Pairs with AddStandardResponseCompression: when compression is disabled its services aren't registered,
     /// and the framework's UseResponseCompression() would fail to start.
     /// </summary>
-    internal static IApplicationBuilder UseStandardResponseCompression(
+    public static IApplicationBuilder UseStandardResponseCompression(
         this IApplicationBuilder builder,
         ResponseCompressionConfigurationOptions options)
     {

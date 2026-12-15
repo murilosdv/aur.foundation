@@ -6,6 +6,7 @@ using Aurore.Foundation.Core.Extensions;
 using Aurore.Foundation.Core.HttpDependencies.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 
 namespace Aurore.Foundation.AspNetCore.HttpDependencies.Configuration;
 
@@ -23,11 +24,13 @@ public static class HttpDependencyConfiguration
     /// <param name="services">The service collection.</param>
     /// <param name="name">The name of the dependency, used to resolve the client and to find its token.</param>
     /// <param name="dependency">The base URL, the default request headers, whether to pass on the correlation id, and the health check settings.</param>
+    /// <param name="resilience">Optional: changes the standard resilience (retries, circuit breaker, timeouts), for example <c>r => r.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(2)</c>.</param>
     /// <returns>The client builder, to chain authentication or other handlers.</returns>
     public static IHttpClientBuilder AddStandardHttpDependency(
         this IServiceCollection services,
         string name,
-        HttpDependencyOptions dependency)
+        HttpDependencyOptions dependency,
+        Action<HttpStandardResilienceOptions>? resilience = null)
     {
         if (Uri.TryCreate(dependency.BaseUrl, UriKind.Absolute, out _) is false)
             throw new InvalidOperationException($"Dependency '{name}' has an invalid BaseUrl '{dependency.BaseUrl}'. It must be an absolute URL, e.g. 'https://orders.internal'.");
@@ -45,7 +48,7 @@ public static class HttpDependencyConfiguration
                 client.DefaultRequestHeaders.TryAddWithoutValidation(header, value);
         });
 
-        builder.AddStandardResilienceHandler();
+        builder.AddStandardResilienceHandler(options => resilience?.Invoke(options));
 
         if (dependency.PropagateCorrelationId)
             builder.AddHttpMessageHandler<CorrelationIdPropagationHandler>();
@@ -54,20 +57,25 @@ public static class HttpDependencyConfiguration
     }
 
     /// <summary>
-    /// Same as <see cref="AddStandardHttpDependency(IServiceCollection, string, HttpDependencyOptions)"/>, plus a typed client
-    /// bound to the same name, so <typeparamref name="TClient"/> receives the configured HttpClient.
+    /// Same as <see cref="AddStandardHttpDependency(IServiceCollection, string, HttpDependencyOptions, Action{HttpStandardResilienceOptions})"/>,
+    /// plus a typed client bound to the same name, so <typeparamref name="TClient"/> receives the configured HttpClient.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="name">The name of the dependency, used to resolve the client and to find its token.</param>
     /// <param name="dependency">The base URL, the default request headers, whether to pass on the correlation id, and the health check settings.</param>
+    /// <param name="resilience">Optional: changes the standard resilience (retries, circuit breaker, timeouts).</param>
     /// <returns>The client builder, to chain authentication or other handlers.</returns>
-    public static IHttpClientBuilder AddStandardHttpDependency<TClient, TImplementation>(this IServiceCollection services, string name, HttpDependencyOptions dependency)
+    public static IHttpClientBuilder AddStandardHttpDependency<TClient, TImplementation>(
+        this IServiceCollection services,
+        string name,
+        HttpDependencyOptions dependency,
+        Action<HttpStandardResilienceOptions>? resilience = null)
         where TClient : class
         where TImplementation : class, TClient
     {
         services.AddHttpClient<TClient, TImplementation>(name);
 
-        return services.AddStandardHttpDependency(name, dependency);
+        return services.AddStandardHttpDependency(name, dependency, resilience);
     }
 
     /// <summary>

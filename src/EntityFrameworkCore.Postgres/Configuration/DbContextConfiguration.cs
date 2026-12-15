@@ -4,6 +4,7 @@ using Aurore.Foundation.EntityFrameworkCore.Postgres.Extensions;
 using Aurore.Foundation.EntityFrameworkCore.Postgres.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace Aurore.Foundation.EntityFrameworkCore.Postgres.Configuration;
 
@@ -20,11 +21,14 @@ public static class DbContextConfiguration
     /// <typeparam name="TContext">The DbContext type.</typeparam>
     /// <param name="services">The service collection.</param>
     /// <param name="options">The connection settings.</param>
-    /// <param name="configure">Further configuration of the DbContext options, if needed.</param>
+    /// <param name="configure">Further configuration of the DbContext options, if needed: interceptors, logging, …</param>
+    /// <param name="npgsql">Optional: configures the Npgsql provider, for example <c>o => o.EnableRetryOnFailure().MapEnum&lt;OrderStatus&gt;("order_status")</c>.</param>
+    /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddStandardDbContext<TContext>(
         this IServiceCollection services,
         PostgresOptions options,
-        Action<DbContextOptionsBuilder>? configure = null)
+        Action<DbContextOptionsBuilder>? configure = null,
+        Action<NpgsqlDbContextOptionsBuilder>? npgsql = null)
         where TContext : DbContext
     {
         var connectionString = options.ToConnectionString();
@@ -32,8 +36,8 @@ public static class DbContextConfiguration
         return services.AddStandardDbContext<TContext>(builder =>
         {
             builder
-                .UseNpgsql(connectionString)
-            .UseSnakeCaseNpgsqlHistoryTable();
+                .UseNpgsql(connectionString, provider => npgsql?.Invoke(provider))
+                .UseSnakeCaseNpgsqlHistoryTable();
 
             configure?.Invoke(builder);
         });

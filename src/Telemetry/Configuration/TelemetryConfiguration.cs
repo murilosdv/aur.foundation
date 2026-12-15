@@ -13,6 +13,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Exporter;
+using OpenTelemetry.Instrumentation.AspNetCore;
+using OpenTelemetry.Instrumentation.Http;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -37,12 +39,17 @@ public static class TelemetryConfiguration
     /// <param name="builder">The host builder.</param>
     /// <param name="appInfo">The application information that identifies the service in the telemetry.</param>
     /// <param name="telemetry">The telemetry settings: collector endpoint, sampling and exporters.</param>
+    /// <param name="configure">Optional: adds to the standard setup (resource, sources, instrumentation, sampler, processors, exporters); see <see cref="TelemetryBuilder"/>.</param>
     /// <returns>The same builder, for chaining.</returns>
     public static IHostApplicationBuilder AddStandardTelemetry(
         this IHostApplicationBuilder builder,
         AppInformationOptions appInfo,
-        TelemetryOptions telemetry)
+        TelemetryOptions telemetry,
+        Action<TelemetryBuilder>? configure = null)
     {
+        var extensions = new TelemetryBuilder();
+        configure?.Invoke(extensions);
+
         builder.Logging.ClearProviders();
 
         AddConsoleLogger(builder);
@@ -51,10 +58,10 @@ public static class TelemetryConfiguration
 
         builder.Services
             .AddOpenTelemetry()
-            .ConfigureAppResource(builder.Environment, appInfo, telemetry)
-            .ConfigureLogging(telemetry)
-            .ConfigureMetrics(telemetry)
-            .ConfigureTracing(appInfo, telemetry);
+            .ConfigureAppResource(builder.Environment, appInfo, telemetry, extensions)
+            .ConfigureLogging(telemetry, extensions)
+            .ConfigureMetrics(telemetry, extensions)
+            .ConfigureTracing(appInfo, telemetry, extensions);
 
         return builder;
 
@@ -84,38 +91,50 @@ public static class TelemetryConfiguration
         this OpenTelemetryBuilder builder,
         IHostEnvironment env,
         AppInformationOptions appInfo,
-        TelemetryOptions telemetry)
+        TelemetryOptions telemetry,
+        TelemetryBuilder extensions)
     {
         return builder
-            .ConfigureResource(resource => resource
-                .AddService(
-                    appInfo.Component.ToSlugCase(),
-                    appInfo.Namespace.ToSlugCase(),
-                    appInfo.Version,
-                    serviceInstanceId: Environment.MachineName)
-                .AddAttributes(telemetry.ResourceAttributes.Select(x => new KeyValuePair<string, object>(x.Key, x.Value)))
-                .AddAttributes([
-                    new(OpenTelemetryProperties.Attributes.Standard.EnvironmentName, env.EnvironmentName),
-                    new(PlatformNames.Telemetry.ServiceDomain, appInfo.Domain.ToSlugCase()),
-                    new(PlatformNames.Telemetry.ServiceBoundary, appInfo.Boundary.ToSlugCase()),
-                    new(PlatformNames.Telemetry.ServiceMaintainer, appInfo.Maintainer.Name.ToSlugCase()),
-                ]));
+            .ConfigureResource(resource =>
+            {
+                resource
+                    .AddService(
+                        appInfo.Component.ToSlugCase(),
+                        appInfo.Namespace.ToSlugCase(),
+                        appInfo.Version,
+                        serviceInstanceId: Environment.MachineName)
+                    .AddAttributes(telemetry.ResourceAttributes.Select(x => new KeyValuePair<string, object>(x.Key, x.Value)))
+                    .AddAttributes([
+                        new(OpenTelemetryProperties.Attributes.Standard.EnvironmentName, env.EnvironmentName),
+                        new(PlatformNames.Telemetry.ServiceDomain, appInfo.Domain.ToSlugCase()),
+                        new(PlatformNames.Telemetry.ServiceBoundary, appInfo.Boundary.ToSlugCase()),
+                        new(PlatformNames.Telemetry.ServiceMaintainer, appInfo.Maintainer.Name.ToSlugCase()),
+                    ]);
+
+                TelemetryBuilder.Apply(extensions.Resource, resource);
+            });
     }
 
-    private static OpenTelemetryBuilder ConfigureLogging(this OpenTelemetryBuilder builder, TelemetryOptions telemetry)
+    private static OpenTelemetryBuilder ConfigureLogging(this OpenTelemetryBuilder builder, TelemetryOptions telemetry, TelemetryBuilder extensions)
     {
         return builder
             .WithLogging(
-                logging => logging.AddOtlpExporter((exporter, processor) =>
+                logging =>
                 {
-                    ConfigureOtlpExporter(telemetry, OtlpLogSignal)(exporter);
+                    // Before the exporter, so a processor of the application enriches log records before they are exported.
+                    TelemetryBuilder.Apply(extensions.Logging, logging);
 
-                    var batch = telemetry.Logging.BatchExport;
-                    processor.BatchExportProcessorOptions.MaxQueueSize = batch.MaxQueueSize;
-                    processor.BatchExportProcessorOptions.MaxExportBatchSize = batch.MaxExportBatchSize;
-                    processor.BatchExportProcessorOptions.ScheduledDelayMilliseconds = ToMilliseconds(batch.ScheduledDelaySeconds);
-                    processor.BatchExportProcessorOptions.ExporterTimeoutMilliseconds = ToMilliseconds(batch.ExportTimeoutSeconds);
-                }),
+                    logging.AddOtlpExporter((exporter, processor) =>
+                    {
+                        ConfigureOtlpExporter(telemetry, OtlpLogSignal)(exporter);
+
+                        var batch = telemetry.Logging.BatchExport;
+                        processor.BatchExportProcessorOptions.MaxQueueSize = batch.MaxQueueSize;
+                        processor.BatchExportProcessorOptions.MaxExportBatchSize = batch.MaxExportBatchSize;
+                        processor.BatchExportProcessorOptions.ScheduledDelayMilliseconds = ToMilliseconds(batch.ScheduledDelaySeconds);
+                        processor.BatchExportProcessorOptions.ExporterTimeoutMilliseconds = ToMilliseconds(batch.ExportTimeoutSeconds);
+                    });
+                },
                 options =>
                 {
                     options.IncludeFormattedMessage = true;
@@ -124,7 +143,7 @@ public static class TelemetryConfiguration
                 });
     }
 
-    private static OpenTelemetryBuilder ConfigureMetrics(this OpenTelemetryBuilder builder, TelemetryOptions telemetry)
+    private static OpenTelemetryBuilder ConfigureMetrics(this OpenTelemetryBuilder builder, TelemetryOptions telemetry, TelemetryBuilder extensions)
     {
         return builder
             .WithMetrics(metrics =>
@@ -134,7 +153,11 @@ public static class TelemetryConfiguration
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
                     .AddProcessInstrumentation()
-                    .AddMeter(PostgresSourceName)
+                    .AddMeter(PostgresSourceName);
+
+                TelemetryBuilder.Apply(extensions.Metrics, metrics);
+
+                metrics
                     .AddOtlpExporter((exporter, reader) =>
                     {
                         ConfigureOtlpExporter(telemetry, OtlpMetricSignal)(exporter);
@@ -152,7 +175,8 @@ public static class TelemetryConfiguration
     private static OpenTelemetryBuilder ConfigureTracing(
         this OpenTelemetryBuilder builder,
         AppInformationOptions appInfo,
-        TelemetryOptions telemetry)
+        TelemetryOptions telemetry,
+        TelemetryBuilder extensions)
     {
         var sampler = new ParentBasedSampler(new TraceIdRatioBasedSampler(telemetry.Tracing.SamplingRatio));
 
@@ -165,7 +189,13 @@ public static class TelemetryConfiguration
                     .SetSampler(sampler)
                     .AddIncomingTrafficInstrumentation(telemetry.Tracing.ExcludedIncomingPaths)
                     .AddOutgoingTrafficInstrumentation(telemetry.Tracing.ExcludedOutgoingPaths)
-                    .SetErrorStatusOnException()
+                    .SetErrorStatusOnException();
+
+                // After the standard sampler, so a sampler of the application replaces it. Before the privacy processor and the
+                // exporters, so a processor of the application enriches spans in time and its personal data is still protected.
+                TelemetryBuilder.Apply(extensions.Tracing, tracing);
+
+                tracing
                     // Must come before the exporters: it encrypts personal data in tags before they are exported.
                     .AddProcessor(provider => new PrivacyActivityProcessor(provider.GetService<IPrivacyProtector>() ?? new PrivacyProtector(new())))
                     .AddOtlpExporter(exporter =>
@@ -181,6 +211,9 @@ public static class TelemetryConfiguration
 
                 if (telemetry.Tracing.ExportToConsole)
                     tracing.AddConsoleExporter();
+
+                // After the privacy processor, so an exporter of the application never sees personal data in clear.
+                TelemetryBuilder.Apply(extensions.TraceExporters, tracing);
             });
     }
 
@@ -223,19 +256,20 @@ public static class TelemetryConfiguration
         var excludedPaths = WithHealthChecks(configuredExcludedPaths);
 
         return builder
-            .AddHttpClientInstrumentation(options =>
+            .AddHttpClientInstrumentation(options => options.RecordException = true)
+            // After every Configure of the application: a filter it sets is kept and the excluded paths still apply.
+            .ConfigureServices(services => services.PostConfigure<HttpClientTraceInstrumentationOptions>(options =>
             {
-                options.RecordException = true;
+                var application = options.FilterHttpRequestMessage;
+
                 options.FilterHttpRequestMessage = request =>
                 {
-                    if (request.RequestUri is null)
+                    if (request.RequestUri is null || IsExcluded(request.RequestUri.PathAndQuery, excludedPaths))
                         return false;
 
-                    var path = request.RequestUri.PathAndQuery;
-
-                    return !excludedPaths.Any(x => path.StartsWith(x, StringComparison.OrdinalIgnoreCase));
+                    return application?.Invoke(request) ?? true;
                 };
-            });
+            }));
     }
 
     private static TracerProviderBuilder AddIncomingTrafficInstrumentation(
@@ -244,16 +278,25 @@ public static class TelemetryConfiguration
         var excludedPaths = WithHealthChecks(configuredExcludedPaths);
 
         return builder
-            .AddAspNetCoreInstrumentation(options =>
+            .AddAspNetCoreInstrumentation(options => options.RecordException = true)
+            // After every Configure of the application: a filter it sets is kept and the excluded paths still apply.
+            .ConfigureServices(services => services.PostConfigure<AspNetCoreTraceInstrumentationOptions>(options =>
             {
-                options.RecordException = true;
+                var application = options.Filter;
+
                 options.Filter = context =>
                 {
-                    var path = context.Request.Path.Value ?? string.Empty;
+                    if (IsExcluded(context.Request.Path.Value ?? string.Empty, excludedPaths))
+                        return false;
 
-                    return !excludedPaths.Any(x => path.StartsWith(x, StringComparison.OrdinalIgnoreCase));
+                    return application?.Invoke(context) ?? true;
                 };
-            });
+            }));
+    }
+
+    private static bool IsExcluded(string path, string[] excludedPaths)
+    {
+        return excludedPaths.Any(x => path.StartsWith(x, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

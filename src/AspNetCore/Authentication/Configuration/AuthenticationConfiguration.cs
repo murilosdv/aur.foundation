@@ -1,6 +1,5 @@
 using System;
 using System.Security.Claims;
-using System.Threading.Tasks;
 using Aurore.Foundation.AspNetCore.Authentication.Constants;
 using Aurore.Foundation.AspNetCore.Authentication.Handlers;
 using Aurore.Foundation.AspNetCore.Authentication.Models;
@@ -26,11 +25,13 @@ public static class AuthenticationConfiguration
     /// <param name="services">The service collection.</param>
     /// <param name="identityProvider">The identity provider that issues the tokens: authority, audience, provider kind and clock skew.</param>
     /// <param name="apiKeys">The API key clients. With none configured the API key scheme is not added.</param>
+    /// <param name="configure">Optional: adds to the authentication, for example another scheme with <c>auth => auth.AddScheme&lt;TOptions, THandler&gt;("Partner", null)</c>.</param>
     /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddStandardAuthConfiguration(
         this IServiceCollection services,
         IdentityProviderOptions identityProvider,
-        ApiKeysOptions apiKeys)
+        ApiKeysOptions apiKeys,
+        Action<AuthenticationBuilder>? configure = null)
     {
         var useApiKeys = apiKeys.Clients.Count > 0;
         var defaultScheme = useApiKeys ? AuthenticationDefaults.BearerOrApiKeyScheme : JwtBearerDefaults.AuthenticationScheme;
@@ -47,31 +48,38 @@ public static class AuthenticationConfiguration
                 options.Audience = identityProvider.Audience;
                 options.RequireHttpsMetadata = identityProvider.RequireHttpsMetadata;
                 options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(identityProvider.ClockSkewSeconds);
-                options.Events = new JwtBearerEvents
-                {
-                    OnTokenValidated = context =>
-                    {
-                        if (context.Principal?.Identity is ClaimsIdentity identity)
-                            RoleClaimsMapper.Map(identity, identityProvider.Provider, identityProvider.Audience);
-
-                        return Task.CompletedTask;
-                    },
-                };
             });
+
+        // After every Configure of the application: the role mapping wraps whatever events it set, instead of being replaced by them.
+        services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+        {
+            var events = options.Events ??= new JwtBearerEvents();
+            var next = events.OnTokenValidated;
+
+            events.OnTokenValidated = context =>
+            {
+                if (context.Principal?.Identity is ClaimsIdentity identity)
+                    RoleClaimsMapper.Map(identity, identityProvider.Provider, identityProvider.Audience);
+
+                return next(context);
+            };
+        });
 
         services.AddAuthorization();
 
-        if (useApiKeys is false)
-            return services;
+        if (useApiKeys)
+        {
+            builder
+                .AddStandardApiKeyAuthentication(apiKeys)
+                .AddPolicyScheme(AuthenticationDefaults.BearerOrApiKeyScheme, "Bearer token or API key", options =>
+                {
+                    options.ForwardDefaultSelector = context => context.Request.Headers.ContainsKey(apiKeys.HeaderName)
+                        ? ApiKeyDefaults.AuthenticationScheme
+                        : JwtBearerDefaults.AuthenticationScheme;
+                });
+        }
 
-        builder
-            .AddStandardApiKeyAuthentication(apiKeys)
-            .AddPolicyScheme(AuthenticationDefaults.BearerOrApiKeyScheme, "Bearer token or API key", options =>
-            {
-                options.ForwardDefaultSelector = context => context.Request.Headers.ContainsKey(apiKeys.HeaderName)
-                    ? ApiKeyDefaults.AuthenticationScheme
-                    : JwtBearerDefaults.AuthenticationScheme;
-            });
+        configure?.Invoke(builder);
 
         return services;
     }

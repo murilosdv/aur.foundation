@@ -37,7 +37,7 @@ internal sealed class PostgresHealthCheck(
 
             return result is 1
                 ? HealthCheckResult.Healthy()
-                : HealthCheckResult.Unhealthy("Postgres is unavailable or unreachable.");
+                : new HealthCheckResult(context.Registration.FailureStatus, "Postgres is unavailable or unreachable.");
         }
         catch (Exception ex)
         {

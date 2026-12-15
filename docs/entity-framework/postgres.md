@@ -35,7 +35,32 @@ services.AddSingleton(TimeProvider.System);
 services.AddStandardDbContext<AppDbContext>(appSettings.Postgres);
 ```
 
-Registers Npgsql with the connection from the options, no-tracking queries and the base interceptors. An optional third argument adjusts the `DbContextOptionsBuilder` further (`builder => builder.EnableSensitiveDataLogging()`).
+Registers Npgsql with the connection from the options, no-tracking queries and the base interceptors. Two optional arguments add to it: `configure` for the `DbContextOptionsBuilder` (interceptors, logging), and `npgsql` for the provider itself (retries, timeouts, the migrations assembly, enums, plugins):
+
+```csharp
+services.AddStandardDbContext<AppDbContext>(
+    appSettings.Postgres,
+    configure: builder => builder.AddInterceptors(new AuditInterceptor()),
+    npgsql: npgsql => npgsql
+        .EnableRetryOnFailure(maxRetryCount: 3)           // transient failures are retried
+        .CommandTimeout(60)                               // seconds
+        .MigrationsAssembly("Acme.Billing.Migrations")
+        .MapEnum<OrderStatus>("order_status"));           // a Postgres enum type
+```
+
+Plugins hook in the same way, after adding their package: `npgsql => npgsql.UseNodaTime()` (`Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime`), `npgsql => npgsql.UseVector()` (`Pgvector.EntityFrameworkCore`).
+
+With `EnableRetryOnFailure`, a transaction you open yourself must run inside the execution strategy (`db.Database.CreateExecutionStrategy().ExecuteAsync(…)`), so a retry replays the whole transaction; EF Core refuses it otherwise.
+
+### Extend or override
+
+| | What |
+|---|---|
+| **Extend** | Interceptors, logging and any `DbContextOptionsBuilder` option (`configure`); Npgsql options, enums and plugins (`npgsql`). |
+| **Override** | Query tracking (`configure: b => b.UseQueryTrackingBehavior(…)`), any Npgsql default such as the command timeout. The health check's `critical` and `timeout`. |
+| **Fixed** | The soft delete and timestamp interceptors, the snake case migrations history table. |
+
+The same rule for every package is in [Extending the foundation](../extending.md).
 
 The migrations history table keeps its Npgsql name (`__EFMigrationsHistory`) but gets snake case columns and key. It is built apart from `OnModelCreating`, so the naming convention would not reach it; the package does it (`UseSnakeCaseNpgsqlHistoryTable`).
 
@@ -61,6 +86,14 @@ services.AddPostgresHealthCheck(appSettings.Postgres);
 ```
 
 Adds a check named `postgres` that opens a connection and runs `SELECT 1`, tagged `readiness`, `type-database` and `critical`: when the database is down the service reports Unhealthy on `/health/ready`. See [health checks](../aspnetcore/health-checks.md).
+
+For a database the service can work without (a cache, a read model), or one that answers slowly:
+
+```csharp
+services.AddPostgresHealthCheck(appSettings.Postgres, critical: false, timeout: TimeSpan.FromSeconds(10));
+```
+
+Not critical, a failure only makes the service Degraded (still 200 on `/health/ready`) and shows in `/health/status`.
 
 ## Telemetry
 

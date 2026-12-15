@@ -111,3 +111,100 @@ The cache is **shared by all callers** unless the policy varies by a header: add
 ## Idempotency
 
 `.WithIdempotency()` on an endpoint makes it safe to retry. See [idempotency](./idempotency.md).
+
+## Extending
+
+The three calls above are the whole pipeline in one line each. Nothing in them is closed: add policies in code, put your own middleware anywhere, or replace a step.
+
+### Policies in code
+
+The settings cover fixed windows, timeouts and cache durations. Policies that need code (another limiter algorithm, a partition of your own, a cache policy with conditions) are added with the framework's own methods, which **add** to what the settings registered:
+
+```csharp
+builder.AddStandardRequestPipeline(appSettings.RequestPipeline);
+
+builder.Services.AddRateLimiter(o => o
+    .AddPolicy("per-tenant", context => RateLimitPartition.GetTokenBucketLimiter(
+        context.Request.Headers["X-Tenant"].ToString(),
+        _ => new TokenBucketRateLimiterOptions { TokenLimit = 100, TokensPerPeriod = 20, ReplenishmentPeriod = TimeSpan.FromSeconds(1) })));
+
+builder.Services.AddRequestTimeouts(o => o.AddPolicy("report", TimeSpan.FromMinutes(5)));
+
+builder.Services.AddOutputCache(o => o.AddPolicy("catalog", policy => policy
+    .Expire(TimeSpan.FromMinutes(10))
+    .Tag("catalog")));                                  // evicted with IOutputCacheStore.EvictByTagAsync("catalog")
+```
+
+Endpoints use them by name, as the policies from the settings: `.RequireRateLimiting("per-tenant")`, `.WithRequestTimeout("report")`, `.CacheOutput("catalog")`.
+
+**A policy in code with the name of one from the settings** replaces it for timeouts, output cache and CORS (the code runs after the settings). For rate limiting the framework refuses two policies with one name and startup fails: change the one in the settings, or give yours another name.
+
+```csharp
+// "RequestPipeline": { "Timeouts": { "Policies": { "report": 30 } } }
+builder.Services.AddRequestTimeouts(o => o.AddPolicy("report", TimeSpan.FromSeconds(90)));   // "report" is now 90 seconds
+```
+
+### Your own middleware
+
+Before or after the whole pipeline needs nothing special: call `app.Use…` before `UseStandardRequestPipeline`, or between it and authentication. To put a middleware **between two steps**, write the steps out yourself. Every step is public, and this is exactly what the two calls do:
+
+```csharp
+var pipeline = appSettings.RequestPipeline;
+
+// builder.AddStandardRequestPipeline(pipeline) is:
+builder.AddStandardCorsPolicies(pipeline.CorsPolicies);
+builder.Services
+    .ConfigureStandardKestrelLimits(pipeline.KestrelLimits)
+    .ConfigureStandardForwardedHeaders(pipeline.ForwardedHeaders)
+    .AddStandardRequestContext(pipeline.Privacy)
+    .AddStandardResponseCompression(pipeline.ResponseCompression)
+    .AddStandardExceptionHandler()
+    .AddStandardRequestTimeouts(pipeline.Timeouts)
+    .AddStandardRateLimiting(pipeline.RateLimiting)
+    .AddStandardOutputCache(pipeline.OutputCache)
+    .AddStandardIdempotency(pipeline.Idempotency);
+
+// app.UseStandardRequestPipeline(pipeline) is:
+app.UseForwardedHeaders()
+    .UseStandardRequestContext()
+    .UseExceptionHandler()
+    .UseStatusCodePages()
+    .UseMiddleware<TenantMiddleware>()          // yours: after the error handling, before the headers and CORS
+    .UseStandardSecurityHeaders(pipeline.SecurityHeaders)
+    .UseStandardResponseCompression(pipeline.ResponseCompression)
+    .UseStandardCors(pipeline.CorsPolicies);
+
+app.UseAuthentication().UseAuthorization();
+
+// app.UseStandardEndpointPolicies() is:
+app.UseStandardRequestUser()
+    .UseRateLimiter()
+    .UseRequestTimeouts()
+    .UseOutputCache();
+```
+
+Leave out a step only when you know why: without `UseStandardRequestContext` logs lose the correlation id, and without the exception handler an error leaks its stack trace. Keep request context before the exception handler, and the request user after authentication.
+
+### Replacing a step
+
+| To change | Do |
+|---|---|
+| How an exception becomes a response | Register your `IExceptionHandler` **before** `AddStandardRequestPipeline`: handlers run in registration order, and one that returns `true` ends the chain. Return `false` to fall back to the standard one. |
+| The 429 answer | `builder.Services.Configure<RateLimiterOptions>(o => o.OnRejected = …)` after `AddStandardRequestPipeline`. |
+| The problem body of every error | `builder.Services.Configure<ProblemDetailsOptions>(o => o.CustomizeProblemDetails = context => …)`. Yours runs after the standard one (which removes `traceId`), whether you assign it or add it, so it can add fields or put `traceId` back. |
+| Compression, CORS or anything else entirely | Write the steps out (above) and put the framework's call where the standard one was. |
+
+### Extend or override
+
+The rule of the whole foundation ([standard, extend, override](../extending.md)): the standard pipeline stays, what you add runs with it, and what matches something standard replaces it.
+
+| You | Effect | Example |
+|---|---|---|
+| Add a rate limiting, timeout or output cache policy with a new name | **Extends** | `AddRequestTimeouts(o => o.AddPolicy("report", …))` |
+| Add a timeout, output cache or CORS policy with a name from the settings | **Overrides** that policy | `AddRequestTimeouts(o => o.AddPolicy("long-running", …))` |
+| Add a rate limiting policy with a name from the settings | **Fails** at startup | |
+| Add middleware before, after or between steps | **Extends** | `app.UseMiddleware<TenantMiddleware>()` |
+| Register an exception handler before the pipeline | **Extends**: yours runs first, the standard one handles what you leave | `services.AddExceptionHandler<PaymentDeclinedHandler>()` |
+| Customize problem details | **Extends**: the standard customization runs first, then yours | `o.CustomizeProblemDetails = context => …` |
+| Set `OnRejected` of the rate limiter | **Overrides** the 429 answer | `Configure<RateLimiterOptions>(o => o.OnRejected = …)` |
+| Write the steps out and leave one out or swap it | **Overrides** that step | see [your own middleware](#your-own-middleware) |

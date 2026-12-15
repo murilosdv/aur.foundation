@@ -112,7 +112,14 @@ public static class RequestPipelineConfiguration
             .AddEndpointFilter<TBuilder, IdempotencyFilter>();
     }
 
-    internal static IServiceCollection ConfigureStandardForwardedHeaders(
+    /// <summary>
+    /// Trusts X-Forwarded-For, -Proto and -Host only from the configured proxies and networks, so the client address and scheme
+    /// are the real ones behind a load balancer. Pair with <c>UseForwardedHeaders()</c>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">The proxies and networks to trust.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    public static IServiceCollection ConfigureStandardForwardedHeaders(
         this IServiceCollection services,
         ForwardedHeadersConfigurationOptions options)
     {
@@ -131,7 +138,13 @@ public static class RequestPipelineConfiguration
         });
     }
 
-    internal static IServiceCollection ConfigureStandardKestrelLimits(
+    /// <summary>
+    /// Sets Kestrel's connection, body, header and timeout limits from the settings.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">The limits.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    public static IServiceCollection ConfigureStandardKestrelLimits(
         this IServiceCollection services,
         KestrelLimitsOptions options)
     {
@@ -150,7 +163,7 @@ public static class RequestPipelineConfiguration
     /// (declare a CancellationToken handler parameter; analyzer CA2016 enforces forwarding it).
     /// Timeouts are not enforced while a debugger is attached.
     /// </summary>
-    internal static IServiceCollection AddStandardRequestTimeouts(
+    public static IServiceCollection AddStandardRequestTimeouts(
         this IServiceCollection services,
         RequestTimeoutsConfigurationOptions options)
     {
@@ -168,7 +181,7 @@ public static class RequestPipelineConfiguration
     /// Each caller gets its own window: the authenticated user id, or the client IP for anonymous requests.
     /// Limits are per instance: with N instances the effective limit is N times higher.
     /// </summary>
-    internal static IServiceCollection AddStandardRateLimiting(
+    public static IServiceCollection AddStandardRateLimiting(
         this IServiceCollection services,
         RateLimitingConfigurationOptions options)
     {
@@ -195,7 +208,7 @@ public static class RequestPipelineConfiguration
     /// Registers named policies only; endpoints opt in with .CacheOutput("&lt;name&gt;"). The cache is shared by all callers
     /// unless the policy varies by a header such as Authorization.
     /// </summary>
-    internal static IServiceCollection AddStandardOutputCache(
+    public static IServiceCollection AddStandardOutputCache(
         this IServiceCollection services,
         OutputCacheConfigurationOptions options)
     {
@@ -221,7 +234,7 @@ public static class RequestPipelineConfiguration
     /// HybridCache keeps results in memory. Register an IDistributedCache (services.AddStackExchangeRedisCache(...)) and HybridCache
     /// picks it up as its second level; nothing else changes.
     /// </summary>
-    internal static IServiceCollection AddStandardIdempotency(
+    public static IServiceCollection AddStandardIdempotency(
         this IServiceCollection services,
         IdempotencyOptions options)
     {
@@ -230,17 +243,41 @@ public static class RequestPipelineConfiguration
         return services.AddSingleton(options);
     }
 
-    internal static IServiceCollection AddStandardExceptionHandler(this IServiceCollection services)
+    /// <summary>
+    /// Unexpected exceptions become a 500 problem response without internal details, and are logged once. Pair with
+    /// <c>UseExceptionHandler()</c>. Another <c>AddExceptionHandler&lt;T&gt;()</c> registered before this one runs first.
+    /// The trace id is left out of problem bodies; a CustomizeProblemDetails of the application runs after that, whether it was
+    /// assigned or added.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    public static IServiceCollection AddStandardExceptionHandler(this IServiceCollection services)
     {
+        // After every Configure of the application: an assigned CustomizeProblemDetails no longer drops the standard one.
+        services.PostConfigure<ProblemDetailsOptions>(options =>
+        {
+            var application = options.CustomizeProblemDetails;
+
+            options.CustomizeProblemDetails = context =>
+            {
+                context.ProblemDetails.Extensions.Remove("traceId");
+                application?.Invoke(context);
+            };
+        });
+
         return services
             .AddExceptionHandler<UnexpectedExceptionHandler>()
-            .AddProblemDetails(options =>
-            {
-                options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions.Remove("traceId");
-            });
+            .AddProblemDetails();
     }
 
-    internal static IApplicationBuilder UseStandardSecurityHeaders(
+    /// <summary>
+    /// Adds the security headers to every response, and HSTS in production. The Content-Security-Policy is left out outside
+    /// production, so local tools such as the API reference page keep working.
+    /// </summary>
+    /// <param name="builder">The application builder.</param>
+    /// <param name="options">The headers and their values.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    public static IApplicationBuilder UseStandardSecurityHeaders(
         this IApplicationBuilder builder,
         SecurityHeadersOptions options)
     {
