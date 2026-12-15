@@ -1,11 +1,11 @@
 <Project>
     <PropertyGroup>
         <CoreVersion>1.0.0-preview.4</CoreVersion>
-        <TelemetryVersion>1.0.0-preview.6</TelemetryVersion>
-        <AspNetCoreVersion>1.0.0-preview.7</AspNetCoreVersion>
+        <TelemetryVersion>1.0.0-preview.7</TelemetryVersion>
+        <AspNetCoreVersion>1.0.0-preview.8</AspNetCoreVersion>
         <OpenApiVersion>1.0.0-preview.5</OpenApiVersion>
         <OpenApiScalarVersion>1.0.0-preview.6</OpenApiScalarVersion>
         <EntityFrameworkCoreVersion>1.0.0-preview.5</EntityFrameworkCoreVersion>
-        <EntityFrameworkCorePostgresVersion>1.0.0-preview.5</EntityFrameworkCorePostgresVersion>
+        <EntityFrameworkCorePostgresVersion>1.0.0-preview.6</EntityFrameworkCorePostgresVersion>
     </PropertyGroup>
 </Project>

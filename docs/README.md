@@ -6,6 +6,8 @@ Two kinds of page: **guides** explain how to use a package, setting by setting; 
 
 To restore the packages, add the registry first: [Installing](./installing.md).
 
+Need more than the standard, or something else in its place? [Standard, extend, override](./extending.md) says, package by package, what you can add, what you can replace and what stays fixed.
+
 ## Guides, by package
 
 ### [Core](./core/README.md): no ASP.NET Core
@@ -27,14 +29,14 @@ To restore the packages, add the registry first: [Installing](./installing.md).
 
 | Guide | About |
 |---|---|
-| [Authentication and authorization](./aspnetcore/authentication.md) | JWT bearer, API keys, roles and scopes, every setting. |
-| [Request pipeline](./aspnetcore/request-pipeline.md) | The ten steps a request passes through. |
+| [Authentication and authorization](./aspnetcore/authentication.md) | JWT bearer, API keys, roles and scopes, every setting; adding a scheme, JWT events. |
+| [Request pipeline](./aspnetcore/request-pipeline.md) | The ten steps a request passes through; policies in code, your own middleware between steps, replacing a step. |
 | [Request pipeline settings](./aspnetcore/request-pipeline-settings.md) | Every key under `RequestPipeline`. |
 | [Idempotency](./aspnetcore/idempotency.md) | Safe retries with `Idempotency-Key`. |
 | [Minimal endpoints](./aspnetcore/minimal-endpoints.md) | Resource groups, endpoints, versions, conventions, startup checks. |
 | [Results to HTTP](./aspnetcore/results-to-http.md) | `ToHttpResult()`, status mapping, the problem body. |
-| [Health checks](./aspnetcore/health-checks.md) | Live, ready and status endpoints; tags; critical dependencies. |
-| [HTTP dependencies](./aspnetcore/http-dependencies.md) | Clients for called services: resilience, correlation id, API key, bearer token, client credentials, health. |
+| [Health checks](./aspnetcore/health-checks.md) | Live, ready and status endpoints; tags; critical dependencies; your own readiness and liveness checks. |
+| [HTTP dependencies](./aspnetcore/http-dependencies.md) | Clients for called services: resilience (and changing it), correlation id, API key, bearer token, client credentials, health. |
 | [Settings](./aspnetcore/settings.md) | Strict binding, validators, environments, secrets. |
 
 ### [OpenAPI](./openapi/README.md)
@@ -46,7 +48,7 @@ To restore the packages, add the registry first: [Installing](./installing.md).
 
 ### [Telemetry](./telemetry/README.md)
 
-Logs, metrics and traces over OTLP: every setting, what is collected, custom metrics and sources, troubleshooting.
+Logs, metrics and traces over OTLP: every setting, what is collected, extending it (sources, instrumentation, samplers, processors, exporters, views, resource, logging), troubleshooting.
 
 ### [Entity Framework Core](./entity-framework/README.md)
 
@@ -56,7 +58,7 @@ Logs, metrics and traces over OTLP: every setting, what is collected, custom met
 | [Conventions and interceptors](./entity-framework/conventions-and-interceptors.md) | Snake case, schema, soft delete filter, timestamps, what is not covered. |
 | [Unique violations](./entity-framework/unique-violations.md) | Answering duplicates with a conflict; the constraint map. |
 | [Migrations](./entity-framework/migrations.md) | The tools project and the design-time factory. |
-| [PostgreSQL](./entity-framework/postgres.md) | Connection settings, partial indexes, health check. |
+| [PostgreSQL](./entity-framework/postgres.md) | Connection settings, Npgsql options (retries, enums, plugins), partial indexes, health check. |
 
 ## Instructions
 

@@ -103,6 +103,36 @@ services.AddStandardHttpDependency("partner", partner)
 
 **Client credentials** (RFC 6749 §4.4): the token is requested from `TokenUrl`, cached **per dependency** until shortly before it expires, and sent as `Authorization: Bearer`. The cache is a singleton, because HTTP handlers are recreated every few minutes and would otherwise lose it. A token endpoint that refuses the request, or answers without a token, throws `HttpRequestException`.
 
+## Changing the resilience
+
+The standard pipeline fits most upstreams. For one that is slow on purpose (a report, an export) or must never be retried (a payment), change it at registration; everything you do not set keeps its standard value:
+
+```csharp
+// A slow upstream: more time per attempt and in total.
+services.AddStandardHttpDependency("reports", reports, resilience =>
+{
+    resilience.AttemptTimeout.Timeout = TimeSpan.FromSeconds(60);
+    resilience.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(3);
+    resilience.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(2);   // at least twice the attempt timeout
+});
+
+// Never retry a payment: only the first attempt is sent.
+services.AddStandardHttpDependency("payments", payments, resilience =>
+    resilience.Retry.ShouldHandle = _ => ValueTask.FromResult(false));
+```
+
+The options are `HttpStandardResilienceOptions` from `Microsoft.Extensions.Http.Resilience`, validated when the first client is created: an attempt timeout longer than the total timeout, or a circuit breaker sampling duration shorter than twice the attempt timeout, fails there with a clear message.
+
+### Extend or override
+
+| | What |
+|---|---|
+| **Extend** | Your own handlers (`AddHttpMessageHandler`): signing, tenant headers. |
+| **Override** | Any value of the standard resilience (timeouts, retries, circuit breaker), per dependency. |
+| **Fixed** | One resilience pipeline per client: tune it, do not stack another one on it (retries would multiply). |
+
+The same rule for every package is in [Extending the foundation](../extending.md).
+
 ## Validation
 
 `HttpDependencyOptionsValidator` runs at startup and names the key of every problem: absolute URLs, no local addresses in production, non-empty API key value and client credentials, a positive health check timeout.

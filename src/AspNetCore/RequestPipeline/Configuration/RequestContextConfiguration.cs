@@ -14,7 +14,14 @@ namespace Aurore.Foundation.AspNetCore.RequestPipeline.Configuration;
 [ExcludeFromCodeCoverage]
 public static class RequestContextConfiguration
 {
-    internal static IServiceCollection AddStandardRequestContext(
+    /// <summary>
+    /// Registers the scoped RequestContext (correlation id, user, client) and the privacy protector that encrypts personal data
+    /// in logs and spans.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="privacy">Which fields are personal data and the key that encrypts them.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    public static IServiceCollection AddStandardRequestContext(
         this IServiceCollection services,
         PrivacyOptions privacy)
     {
@@ -23,7 +30,13 @@ public static class RequestContextConfiguration
             .AddScoped<RequestContext>();
     }
 
-    internal static IApplicationBuilder UseStandardRequestContext(this IApplicationBuilder builder)
+    /// <summary>
+    /// Fills the RequestContext, echoes the correlation id and opens the log scope. Put it before the exception handler, so an
+    /// error response and its log carry the correlation id.
+    /// </summary>
+    /// <param name="builder">The application builder.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    public static IApplicationBuilder UseStandardRequestContext(this IApplicationBuilder builder)
     {
         return builder
             .UseMiddleware<RequestContextMiddleware>();
@@ -32,7 +45,7 @@ public static class RequestContextConfiguration
     /// <summary>
     /// Must run after authentication.
     /// </summary>
-    internal static IApplicationBuilder UseStandardRequestUser(this IApplicationBuilder builder)
+    public static IApplicationBuilder UseStandardRequestUser(this IApplicationBuilder builder)
     {
         return builder
             .UseMiddleware<RequestUserMiddleware>();

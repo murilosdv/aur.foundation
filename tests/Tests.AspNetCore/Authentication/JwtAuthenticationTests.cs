@@ -216,6 +216,48 @@ public sealed class JwtAuthenticationTests : IAsyncLifetime
         return client;
     }
 
+    [Fact(DisplayName = "Events the application sets on the JWT bearer keep the role mapping, and still run")]
+    public async Task ApplicationEventsKeepTheRoleMapping()
+    {
+        // Arrange
+        var called = false;
+
+        await using var app = await TestApp.StartAsync(
+            builder =>
+            {
+                builder.Services.AddStandardAuthConfiguration(new IdentityProviderOptions { AuthorityUrl = Issuer, Audience = "api" }, new ApiKeysOptions());
+                builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+                {
+                    options.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
+                    options.TokenValidationParameters.IssuerSigningKey = _key;
+                    options.TokenValidationParameters.ValidIssuer = Issuer;
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnTokenValidated = _ =>
+                        {
+                            called = true;
+                            return Task.CompletedTask;
+                        },
+                    };
+                });
+            },
+            app =>
+            {
+                app.UseAuthentication().UseAuthorization();
+                app.MapGet("/role", () => "ok").RequireRoles("admin");
+            });
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/role");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(realmRoles: ["admin"]));
+
+        // Act
+        using var response = await app.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(called);
+    }
+
     private static string Token(
         string subject = "user-1",
         string audience = "api",

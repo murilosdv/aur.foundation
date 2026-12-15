@@ -42,4 +42,21 @@ public sealed class PostgresHealthCheckTests(PostgresFixture postgres) : IClassF
         // Assert
         Assert.Equal(HealthStatus.Unhealthy, report.Status);
     }
+
+    [Fact(DisplayName = "An unreachable database that is not critical only degrades the service")]
+    public async Task UnreachableNonCriticalDatabaseIsDegraded()
+    {
+        // Arrange
+        await using var provider = new ServiceCollection()
+            .AddLogging()
+            .AddPostgresHealthCheck(PostgresFixture.Unreachable(), critical: false)
+            .BuildServiceProvider();
+
+        // Act
+        var report = await provider.GetRequiredService<HealthCheckService>().CheckHealthAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HealthStatus.Degraded, report.Status);
+        Assert.Contains("non-critical", report.Entries["postgres"].Tags);
+    }
 }
