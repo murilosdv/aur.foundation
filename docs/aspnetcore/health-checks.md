@@ -33,7 +33,7 @@ Responses are cached for `HealthChecks:CacheSeconds`, so a burst of probes does 
 
 `/health/live`: `{ "name": "invoice-api", "version": "1.4.2", "timestamp": "…" }`.
 
-`/health/ready` and `/health/status`: `{ "status": "Healthy", "totalDuration": "…", "timestamp": "…", "dependencies": [ { "name": "postgres", "status": "Healthy", "description": null, "duration": "…", "tags": ["readiness", "type-database", "critical"] } ] }`. `dependencies` is left out of `/ready`.
+`/health/ready` and `/health/status`: `{ "status": "Healthy", "version": "1.4.2", "totalDuration": "…", "timestamp": "…", "dependencies": [ { "name": "postgres", "status": "Healthy", "description": null, "duration": "…", "tags": ["readiness", "type-database", "critical"] } ] }`. `dependencies` is left out of `/ready`.
 
 ## What is checked
 

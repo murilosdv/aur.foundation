@@ -24,7 +24,7 @@ public sealed class HealthReportsTests
         Assert.Equal("1.2.3", report.Version);
     }
 
-    [Fact(DisplayName = "The health report is stamped by the clock it is given, and lists the dependencies only when asked")]
+    [Fact(DisplayName = "The health report is stamped by the clock it is given, carries the version, and lists the dependencies only when asked")]
     public void HealthReportUsesTheClock()
     {
         // Arrange
@@ -36,11 +36,13 @@ public sealed class HealthReportsTests
         var source = new HealthReport(entries, TimeSpan.FromMilliseconds(5));
 
         // Act
-        var summary = HealthCheckReport.From(source, includeDependencies: false, time);
-        var detailed = HealthCheckReport.From(source, includeDependencies: true, time);
+        var summary = HealthCheckReport.From(source, "1.2.3", includeDependencies: false, time);
+        var detailed = HealthCheckReport.From(source, "1.2.3", includeDependencies: true, time);
 
         // Assert
         Assert.Equal(new DateTime(2026, 11, 11, 10, 30, 0, DateTimeKind.Utc), summary.Timestamp);
+        Assert.Equal("1.2.3", summary.Version);
+        Assert.Equal("1.2.3", detailed.Version);
         Assert.Null(summary.Dependencies);
         Assert.Single(detailed.Dependencies!);
     }
