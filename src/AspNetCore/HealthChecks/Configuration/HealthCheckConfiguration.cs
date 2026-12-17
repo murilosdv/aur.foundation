@@ -131,11 +131,11 @@ public static class HealthCheckConfiguration
             .WithName("HealthCheckLiveness")
             .ExcludeFromDescription();
 
-        var readiness = endpoints.MapHealthChecks(HealthCheckProperties.Endpoints.Readiness, CreateOptions(IsCriticalReadinessCheck, includeDependencies: false))
+        var readiness = endpoints.MapHealthChecks(HealthCheckProperties.Endpoints.Readiness, CreateOptions(IsCriticalReadinessCheck, appInfo.Version, includeDependencies: false))
             .WithName("HealthCheckReadiness")
             .CacheOutput(HealthCheckProperties.Configuration.OutputCacheKey);
 
-        var status = endpoints.MapHealthChecks(HealthCheckProperties.Endpoints.Status, CreateOptions(IsReadinessCheck, includeDependencies: true))
+        var status = endpoints.MapHealthChecks(HealthCheckProperties.Endpoints.Status, CreateOptions(IsReadinessCheck, appInfo.Version, includeDependencies: true))
             .WithName("HealthCheckStatus")
             .CacheOutput(HealthCheckProperties.Configuration.OutputCacheKey)
             .RequireAuthorization();
@@ -145,6 +145,7 @@ public static class HealthCheckConfiguration
 
     private static HealthCheckOptions CreateOptions(
         Func<HealthCheckRegistration, bool> predicate,
+        string version,
         bool includeDependencies)
     {
         return new HealthCheckOptions
@@ -152,7 +153,7 @@ public static class HealthCheckConfiguration
             Predicate = predicate,
             AllowCachingResponses = true,
             ResponseWriter = (context, report) => context.Response.WriteAsJsonAsync(
-                HealthCheckReport.From(report, includeDependencies, context.RequestServices.GetRequiredService<TimeProvider>()),
+                HealthCheckReport.From(report, version, includeDependencies, context.RequestServices.GetRequiredService<TimeProvider>()),
                 context.RequestAborted),
         };
     }

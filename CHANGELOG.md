@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 Read [the instructions file](./docs/instructions/changelog.md) to learn what and how to write here.
 
+## [AspNetCore-1.0.0-preview.9] - 2026-12-17
+
+### Added
+
+- `/health/ready` and `/health/status` answer with the service `version`, as `/health/live` already did.
+
+---
+
 ## [EntityFrameworkCore.Postgres-1.0.0-preview.6] - 2026-12-15
 
 ### Added
